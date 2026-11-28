@@ -142,7 +142,8 @@ export const MAP_DEFS = {
       },
     ],
     portals: [
-      { x: 47, y: 17, w: 1, h: 4, to: 'silena', tx: 2, ty: 15 },
+      // Via leste de volta a Silena (alargada)
+      { x: 46, y: 16, w: 2, h: 4, to: 'silena', tx: 2, ty: 15 },
     ],
   },
 
@@ -251,10 +252,13 @@ export const MAP_DEFS = {
       },
     ],
     portals: [
-      { x: 0, y: 14, w: 1, h: 4, to: 'capadocia', tx: 45, ty: 18 },
+      // Via oeste: Capadócia (alargada para melhor visibilidade)
+      { x: 0, y: 13, w: 2, h: 4, to: 'capadocia', tx: 45, ty: 18 },
+      // Via sul: Pântano (mantido)
       { x: 21, y: 29, w: 4, h: 1, to: 'pantano', tx: 22, ty: 3 },
-      { x: 43, y: 15, w: 1, h: 2, roads: true }, // encruzilhada: Estradas do Império
-      // o poço da praça: a descida às Portas do Abismo (Ato III, D1)
+      // Hub central: Estradas do Império (reposicionado do canto para o centro-leste)
+      { x: 40, y: 14, w: 3, h: 4, roads: true },
+      // Poço da praça: a descida às Portas do Abismo (Ato III, D1)
       {
         x: 20, y: 13, w: 2, h: 1, to: 'portas_abismo', tx: 17, ty: 3,
         locked: (f) => !f.ascalonForjada,
@@ -520,8 +524,10 @@ export const MAP_DEFS = {
       },
     ],
     portals: [
-      { x: 0, y: 12, w: 1, h: 2, roads: true }, // de volta às Estradas do Império
-      { x: 31, y: 16, w: 2, h: 1, to: 'fossa_ira', tx: 4, ty: 3 }, // o poço da Ira
+      // Portal oeste expandido: Estradas do Império
+      { x: 0, y: 11, w: 2, h: 4, roads: true },
+      // Portal sudeste: fossa da Ira
+      { x: 30, y: 16, w: 3, h: 2, to: 'fossa_ira', tx: 4, ty: 3 },
     ],
   },
 
@@ -546,10 +552,11 @@ export const MAP_DEFS = {
     altars: [[4, 5]],
     npcs: [],
     portals: [
-      { x: 0, y: 6, w: 1, h: 4, roads: true }, // recuar para as Estradas
+      // Portal oeste expandido: Estradas
+      { x: 0, y: 5, w: 2, h: 4, roads: true },
+      // Portal leste expandido: Sebaste
       {
-        x: 35, y: 6, w: 1, h: 4, to: 'sebaste', tx: 2, ty: 12,
-        // o Cavaleiro bloqueia a passagem enquanto não for vencido
+        x: 34, y: 5, w: 2, h: 4, to: 'sebaste', tx: 2, ty: 12,
         locked: (f) => !f.cavaleiros?.guerra,
         lockedMsg: '"NINGUÉM passa. A guerra cobra o seu pedágio." O Cavaleiro barra a estrada.',
       },
@@ -665,8 +672,10 @@ export const MAP_DEFS = {
       },
     ],
     portals: [
-      { x: 0, y: 13, w: 1, h: 4, roads: true }, // de volta às Estradas do Império
-      { x: 28, y: 22, w: 1, h: 1, to: 'fossa_inveja', tx: 4, ty: 3 }, // o porão do armazém
+      // Portal oeste expandido: Estradas do Império
+      { x: 0, y: 12, w: 2, h: 4, roads: true },
+      // Portal sudeste expandido: fossa da Inveja
+      { x: 27, y: 21, w: 3, h: 2, to: 'fossa_inveja', tx: 4, ty: 3 },
     ],
   },
 
@@ -787,8 +796,10 @@ export const MAP_DEFS = {
       },
     ],
     portals: [
-      { x: 0, y: 13, w: 1, h: 4, roads: true }, // de volta às Estradas do Império
-      { x: 33, y: 18, w: 2, h: 1, to: 'fossa_gula', tx: 4, ty: 3 }, // o poço da Gula
+      // Portal oeste expandido: Estradas do Império
+      { x: 0, y: 12, w: 2, h: 4, roads: true },
+      // Portal sudeste expandido: fossa da Gula
+      { x: 32, y: 17, w: 3, h: 2, to: 'fossa_gula', tx: 4, ty: 3 },
     ],
   },
 
@@ -815,9 +826,11 @@ export const MAP_DEFS = {
     altars: [[4, 11]],
     npcs: [],
     portals: [
-      { x: 0, y: 6, w: 1, h: 4, roads: true }, // recuar para as Estradas
+      // Portal oeste expandido: Estradas
+      { x: 0, y: 5, w: 2, h: 4, roads: true },
+      // Portal leste expandido: Porto de Luzia
       {
-        x: 35, y: 6, w: 1, h: 4, to: 'porto_luzia', tx: 2, ty: 14,
+        x: 34, y: 5, w: 2, h: 4, to: 'porto_luzia', tx: 2, ty: 14,
         locked: (f) => !f.cavaleiros?.conquista,
         lockedMsg: '"Este porto será MEU, como tudo o mais." O Cavaleiro barra a estrada.',
       },
@@ -921,8 +934,10 @@ export const MAP_DEFS = {
       },
     ],
     portals: [
-      { x: 0, y: 13, w: 1, h: 4, roads: true }, // de volta às Estradas do Império
-      { x: 30, y: 9, w: 2, h: 1, to: 'fossa_avareza', tx: 4, ty: 3 }, // sob o Cofre
+      // Portal oeste expandido: Estradas do Império
+      { x: 0, y: 12, w: 2, h: 4, roads: true },
+      // Portal norte expandido: fossa da Avareza
+      { x: 29, y: 8, w: 3, h: 2, to: 'fossa_avareza', tx: 4, ty: 3 },
     ],
   },
 
@@ -950,9 +965,11 @@ export const MAP_DEFS = {
     altars: [[4, 11]],
     npcs: [],
     portals: [
-      { x: 0, y: 6, w: 1, h: 4, roads: true }, // recuar para as Estradas
+      // Portal oeste expandido: Estradas
+      { x: 0, y: 5, w: 2, h: 4, roads: true },
+      // Portal leste expandido: Tesouro
       {
-        x: 35, y: 6, w: 1, h: 4, to: 'tesouro', tx: 2, ty: 14,
+        x: 34, y: 5, w: 2, h: 4, to: 'tesouro', tx: 2, ty: 14,
         locked: (f) => !f.cavaleiros?.fome,
         lockedMsg: '"Uma medida de trigo por um denário — e a tua carne de graça." O Cavaleiro barra a estrada.',
       },
@@ -1062,8 +1079,10 @@ export const MAP_DEFS = {
       },
     ],
     portals: [
-      { x: 0, y: 13, w: 1, h: 4, roads: true }, // de volta às Estradas do Império
-      { x: 33, y: 9, w: 2, h: 1, to: 'fossa_luxuria', tx: 4, ty: 3 }, // o poço do roseiral
+      // Portal oeste expandido: Estradas do Império
+      { x: 0, y: 12, w: 2, h: 4, roads: true },
+      // Portal leste expandido: fossa da Luxúria
+      { x: 32, y: 8, w: 3, h: 2, to: 'fossa_luxuria', tx: 4, ty: 3 },
     ],
   },
 
@@ -1177,8 +1196,10 @@ export const MAP_DEFS = {
       },
     ],
     portals: [
-      { x: 0, y: 13, w: 1, h: 4, roads: true }, // de volta às Estradas do Império
-      { x: 13, y: 7, w: 2, h: 1, to: 'fossa_preguica', tx: 4, ty: 3 }, // a cripta
+      // Portal oeste expandido: Estradas do Império
+      { x: 0, y: 12, w: 2, h: 4, roads: true },
+      // Portal norte expandido: fossa da Preguiça
+      { x: 12, y: 6, w: 3, h: 2, to: 'fossa_preguica', tx: 4, ty: 3 },
     ],
   },
 
@@ -1205,9 +1226,11 @@ export const MAP_DEFS = {
     altars: [[4, 11]],
     npcs: [],
     portals: [
-      { x: 0, y: 6, w: 1, h: 4, roads: true }, // recuar para as Estradas
+      // Portal oeste expandido: Estradas
+      { x: 0, y: 5, w: 2, h: 4, roads: true },
+      // Portal leste expandido: Núrsia
       {
-        x: 35, y: 6, w: 1, h: 4, to: 'nursia', tx: 2, ty: 14,
+        x: 34, y: 5, w: 2, h: 4, to: 'nursia', tx: 2, ty: 14,
         locked: (f) => !f.cavaleiros?.morte,
         lockedMsg: '"O mosteiro já é meu. Dorme, cavaleiro — todos dormem no fim." A Morte barra a subida.',
       },

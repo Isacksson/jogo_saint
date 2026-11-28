@@ -305,11 +305,11 @@ export class ImundoChefe extends Imundo {
 export class Amon extends Enemy {
   constructor(tx, ty) {
     super(tx, ty);
-    this.hpMax = 300;
-    this.hp = 300;
+    this.hpMax = 360;
+    this.hp = 360;
     this.speed = 85;
-    this.dmg = 18;
-    this.xpValue = 150;
+    this.dmg = 20;
+    this.xpValue = 180;
     this.scale = 2.3;
     this.hbW = 15 * SCALE;
     this.hbH = 8 * SCALE;
@@ -492,10 +492,10 @@ export class Pretendente extends Invejoso {
 export class Leviata extends Amon {
   constructor(tx, ty) {
     super(tx, ty);
-    this.hpMax = 380;
-    this.hp = 380;
-    this.dmg = 20;
-    this.xpValue = 220;
+    this.hpMax = 456;
+    this.hp = 456;
+    this.dmg = 24;
+    this.xpValue = 264;
     this.blood = '#2c5040';
     this.bossName = 'Leviatã — Príncipe da Inveja';
     this.sheetName = 'leviata';
@@ -902,10 +902,10 @@ export class Arauto extends CavaleiroGuerra {
 export class Belzebu extends Amon {
   constructor(tx, ty) {
     super(tx, ty);
-    this.hpMax = 440;
-    this.hp = 440;
-    this.dmg = 22;
-    this.xpValue = 260;
+    this.hpMax = 528;
+    this.hp = 528;
+    this.dmg = 26;
+    this.xpValue = 312;
     this.blood = '#6a5020';
     this.bossName = 'Belzebu — Príncipe da Gula';
     this.sheetName = 'belzebu';
@@ -919,10 +919,10 @@ export class Belzebu extends Amon {
 export class Mamon extends Amon {
   constructor(tx, ty) {
     super(tx, ty);
-    this.hpMax = 500;
-    this.hp = 500;
-    this.dmg = 24;
-    this.xpValue = 300;
+    this.hpMax = 600;
+    this.hp = 600;
+    this.dmg = 28;
+    this.xpValue = 360;
     this.blood = '#6a5a20';
     this.bossName = 'Mamon — Príncipe da Avareza';
     this.sheetName = 'mamon';
@@ -948,10 +948,10 @@ export class Mamon extends Amon {
 export class Asmodeu extends Amon {
   constructor(tx, ty) {
     super(tx, ty);
-    this.hpMax = 560;
-    this.hp = 560;
-    this.dmg = 26;
-    this.xpValue = 340;
+    this.hpMax = 672;
+    this.hp = 672;
+    this.dmg = 31;
+    this.xpValue = 408;
     this.blood = '#8a2040';
     this.bossName = 'Asmodeu — Príncipe da Luxúria';
     this.sheetName = 'asmodeu';
@@ -991,10 +991,10 @@ export class Asmodeu extends Amon {
 export class Belfegor extends Amon {
   constructor(tx, ty) {
     super(tx, ty);
-    this.hpMax = 620;
-    this.hp = 620;
-    this.dmg = 28;
-    this.xpValue = 400;
+    this.hpMax = 744;
+    this.hp = 744;
+    this.dmg = 33;
+    this.xpValue = 480;
     this.blood = '#4a5a68';
     this.bossName = 'Belfegor — Príncipe da Preguiça';
     this.sheetName = 'belfegor';
