@@ -8,7 +8,7 @@ teste de fumaça ampliado, commit e push.
 - Última fase concluída: **F4, as galerias das fossas** (hash: `git log --oneline --grep "^F4"`)
 - Teste: `CANVAS_MODULE_DIR=~/canvas-harness node tests/smoke.mjs` → 356 ok, 0 falha, 0 erro
 - Próxima fase: **F5, Ato II** (Atanásio, a queda de Demétrio, Rafael, os editos)
-- Histórico: F2 em 1546d72 (198 ok), F3 em 0e96d0e (243 ok)
+- Histórico: F2 em 1546d72 (198 ok), F3 em 0e96d0e (243 ok), F4 em e8d0905 (356 ok)
 
 ## O que cada fase acrescentou
 
