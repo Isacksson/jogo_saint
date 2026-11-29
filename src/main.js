@@ -34,6 +34,8 @@ import { Dialogue, renderDialogueBox } from './dialogue.js';
 import { QuestTracker, renderQuestNotice, renderJournal } from './quests.js';
 import { RoomPuzzle } from './puzzles.js';
 import { augureScene, dragonTamedScene } from './silena.js';
+import { Party, restoreBroken, renderPartyHud, roster } from './party.js';
+import { partyMenu } from './grupo.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -185,6 +187,7 @@ const world = {
   flags: {},
   mapStates: {},
   puzzle: null,          // quebra-cabeça da sala atual (puzzles.js)
+  party: new Party(),    // os companheiros de Jorge (party.js, Fase F2)
   pendingDialogue: null, // cena disparada pelo mundo (chefe vencido etc.)
 };
 // o Anjo da Guarda acompanha Jorge quando concedido (flags.anjo)
@@ -202,6 +205,7 @@ window.talkTo = (id) => {
   return dlg;
 };
 window.getDialogue = () => dlg;
+window.openPartyMenu = () => openPartyMenu(true);
 window.getShop = () => shop;
 window.closeOverlays = () => { dlg = null; shop = null; journalOpen = false; invOpen = false; roads = null; };
 
@@ -236,6 +240,8 @@ function enterMap(id, tx, ty) {
   for (const n of world.npcs) n.place(world.flags);
   world.puzzle = roomPuzzles[id] || null;
   world.puzzle?.restore(world.flags);
+  // muros rachados e selos já desfeitos pelo grupo continuam desfeitos
+  restoreBroken(world, map);
   def.onEnter?.(world, map);
   world.props = buildProps(map, def);
   world.altars = (def.altars || []).map(([ax, ay]) => {
@@ -306,6 +312,7 @@ function enterMap(id, tx, ty) {
   world.player.kbX = 0;
   world.player.kbY = 0;
   camera.follow(world.player.x, world.player.y, 0, map, true);
+  world.party.onEnterMap(world, def);
   locName = def.name;
   locTime = 3.5;
 
@@ -339,6 +346,7 @@ function fullReset(data) {
   world.player = new Player(13, 20);
   if (data) applyPlayer(world.player, data, false);
   enterMap('capadocia', 13, 20);
+  world.party.reviveAll();
   deathTime = 0;
   invOpen = false;
   journalOpen = false;
@@ -401,6 +409,8 @@ function tryInteract() {
   for (const a of world.altars) {
     if (Math.hypot(p.x - a.x, p.y - a.y) < 60) {
       p.hp = p.hpMax;
+      // a prece levanta também os companheiros caídos
+      world.party.reviveAll();
       sfx('pray');
       const ok = saveGame(world);
       world.fx.text(a.x, a.y - 70, ok ? '✝ Jornada salva' : '✝ Restaurado', '#f8d860');
@@ -429,6 +439,25 @@ function tryInteract() {
 // abre a conversa com um NPC pelo motor de diálogo
 function startDialogue(npc) {
   dlg = new Dialogue(npc, npc.getScript(world), world);
+  if (dlg.done) finishDialogue(dlg);
+}
+
+// o grupo se reúne diante de um altar (tecla P): táticas, formação, conversas
+function nearAltar() {
+  const p = world.player;
+  return world.altars.some((a) => Math.hypot(p.x - a.x, p.y - a.y) < 70);
+}
+function openPartyMenu(force = false) {
+  const p = world.player;
+  if (!roster(world.flags).length) {
+    world.fx.text(p.x, p.y - 58, 'Jorge caminha sozinho, por ora.', '#c0b090');
+    return;
+  }
+  if (!force && !nearAltar()) {
+    world.fx.text(p.x, p.y - 58, 'O grupo só se reúne diante de um altar.', '#c0b090');
+    return;
+  }
+  dlg = new Dialogue(null, partyMenu(world), world, { name: 'O grupo', portrait: null });
   if (dlg.done) finishDialogue(dlg);
 }
 
@@ -611,8 +640,9 @@ function renderAltars(cam) {
       ctx.fillStyle = '#f0e0b0';
       ctx.strokeStyle = 'rgba(10, 6, 2, 0.9)';
       ctx.lineWidth = 3;
-      ctx.strokeText('E — Orar', a.x - cam.x, a.y - cam.y - px - 2);
-      ctx.fillText('E — Orar', a.x - cam.x, a.y - cam.y - px - 2);
+      const lbl = roster(world.flags).length ? 'E — Orar · P — Grupo' : 'E — Orar';
+      ctx.strokeText(lbl, a.x - cam.x, a.y - cam.y - px - 2);
+      ctx.fillText(lbl, a.x - cam.x, a.y - cam.y - px - 2);
     }
   }
 }
@@ -1066,7 +1096,7 @@ function renderTitleScreen() {
   ctx.fillStyle = '#9a8a62';
   ctx.font = '13px Georgia, serif';
   ctx.fillText('WASD mover · J espada · K lança · ESPAÇO esquiva · L fúria · 1-7 milagres', VIEW_W / 2, 400);
-  ctx.fillText('E falar/orar · Q poção · R instrumento · I bolsa · N diário · M silenciar', VIEW_W / 2, 422);
+  ctx.fillText('E falar/orar · Q poção · R instrumento · T grupo · P no altar · I bolsa · N diário', VIEW_W / 2, 422);
   ctx.restore();
 }
 
@@ -1193,9 +1223,13 @@ function frame(now) {
       journalSel = 0;
     }
     player.update(dt, world);
+    world.party.update(dt, world);
     world.puzzle?.update(dt, world);
     if (player.alive && player.state === 'normal' && input.wasPressed('interact')) tryInteract();
-    if (input.wasPressed('potion')) player.usePotion(world);
+    if (player.alive && input.wasPressed('party')) openPartyMenu();
+    if (player.alive && player.state === 'normal' && input.wasPressed('tool')) world.party.useTool(world);
+    // Q com companheiro caído por perto: a poção vai para ele
+    if (input.wasPressed('potion') && !world.party.tryPotionRevive(world)) player.usePotion(world);
     angel.update(dt, world);
     for (const e of world.enemies) e.update(dt, world);
     for (const p of world.projectiles) p.update(dt, world);
@@ -1253,7 +1287,7 @@ function frame(now) {
   // entidades e cenografia ordenadas por Y (quem está mais ao sul desenha por cima)
   const entities = [
     ...world.enemies.filter((e) => e.alive), ...world.npcs.filter((n) => n.visible(world.flags)),
-    ...world.props, world.player,
+    ...world.props, world.player, ...world.party.entities(),
   ];
   entities.sort((a, b) => a.y - b.y);
   for (const e of entities) {
@@ -1284,6 +1318,7 @@ function frame(now) {
   }
 
   renderHud(ctx, world.player, world, elapsed);
+  renderPartyHud(ctx, world.party);
   renderMiracles(ctx, world.player, world, MIRACLES);
   const boss = world.enemies.find((e) => e.isBoss && e.alive);
   if (boss && Math.hypot(boss.x - world.player.x, boss.y - world.player.y) < 620) {

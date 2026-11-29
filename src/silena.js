@@ -14,6 +14,7 @@
 
 import { T } from './constants.js';
 import { rng } from './map.js';
+import { sabraJoinSteps } from './grupo.js';
 
 const J = (t) => ({ who: 'Jorge', t });
 const say = (who, sprite, t) => ({ who, sprite, t });
@@ -40,7 +41,7 @@ const OPTIONAL_CLUES = ['pistaTabuinhas', 'pistaLanterna', 'pistaCorreio'];
 // ---------- fábrica de interiores ----------
 // Sala retangular de paredes caiadas, saída de 2 tiles no centro do rodapé e
 // móveis carimbados com a arte do pack (a pegada vira T.FURN, sólida).
-function makeInterior(cfg) {
+export function makeInterior(cfg) {
   const {
     name, w, h, floor = T.WOOD, wall = T.IWALL, exit, furniture = [], extra,
   } = cfg;
@@ -115,6 +116,12 @@ export function dragonTamedScene() {
 // ---------- a cidade ----------
 
 function sabraTalk(f) {
+  const lines = sabraLines(f);
+  // depois do batismo, Jorge pode chamá-la para a estrada (Fase F2, grupo.js)
+  return f.silenaBatizada ? [...lines, ...sabraJoinSteps(f)] : lines;
+}
+
+function sabraLines(f) {
   if (f.serpenteDerrotada) {
     return [
       'Voltaste. E as Portas fecharam-se. Eu senti a terra suspirar de alívio.',
@@ -560,7 +567,10 @@ export const SILENA = {
   spawns: [], // cidade segura
   altars: [[26, 12]],
   npcs: [
-    { id: 'sabra', tx: 21, ty: 10, name: 'Princesa Sabra', sprite: SP.sabra, talk: sabraTalk },
+    {
+      id: 'sabra', tx: 21, ty: 10, name: 'Princesa Sabra', sprite: SP.sabra, talk: sabraTalk,
+      when: (f) => !f.sabraNoGrupo || !!f.sabraFicou,
+    },
     { id: 'fausto', tx: 18, ty: 9, name: 'Fausto, o pregoeiro', sprite: SP.fausto, talk: faustoTalk },
     {
       id: 'urna', tx: 24, ty: 10, name: 'A urna do sorteio', kind: 'object', object: 'jar',

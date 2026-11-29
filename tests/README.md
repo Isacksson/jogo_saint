@@ -7,7 +7,10 @@
   alavancas da casa do áugure, chefe Tarquício e a escolha do destino dele);
 - as missões paralelas (ovelha de Zenão, filho do ferreiro, Nicanor);
 - os quebra-cabeças das catacumbas (braseiros em ordem e blocos nas placas);
-- o dragão domado, o batismo de Silena e o diário com as cinco missões cumpridas.
+- o dragão domado, o batismo de Silena e o diário com as cinco missões cumpridas;
+- o grupo (Fase F2): Sabra e Demétrio entram, lutam sozinhos, caem e se levantam
+  (poção e altar), o menu do altar grava táticas, e o paiol de Sebaste se resolve
+  com o Aríete (granito e muro rachado) e o Cinto (a mula Teimosa).
 
 ## Como rodar
 

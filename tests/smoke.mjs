@@ -271,7 +271,132 @@ const entries = journalEntries(F);
 ok(entries.length === 5, `diário com 5 missões (tem ${entries.length})`);
 ok(entries.every((e) => e.done), `todas cumpridas: ${entries.filter((e) => !e.done).map((e) => e.id).join(', ') || 'sim'}`);
 
-// ---------- 7. um tempo de jogo livre ----------
+// ---------- 7. o grupo (Fase F2) ----------
+section('Grupo');
+{
+  // Sabra entra depois do batismo
+  go('silena', 22, 12);
+  talk('sabra', 'Vem comigo, Sabra.');
+  ok(F.sabraNoGrupo, 'Sabra entra no grupo');
+  step(3);
+  ok(!W.npcs.some((n) => n.id === 'sabra' && n.visible(F)), 'Sabra deixa a praça quando entra no grupo');
+  ok(W.party.members.length === 1 && W.party.members[0].id === 'sabra', 'Sabra segue Jorge');
+
+  // Demétrio, em Forte Sebaste
+  go('sebaste', 20, 13);
+  for (const e of W.enemies) if (e.alive) e.takeDamage(9999, 0, 0, W);
+  step(2);
+  const m0 = W.party.members[0];
+  ok(Math.hypot(m0.x - P().x, m0.y - P().y) < 90, 'companheiro surge junto de Jorge ao trocar de mapa');
+  talk('demetrio', 'Larga a coorte e vem comigo.');
+  ok(F.demetrioNoGrupo, 'Demétrio entra no grupo');
+  step(3);
+  ok(W.party.members.map((m) => m.id).join(',') === 'sabra,demetrio', `formação Sabra e Demétrio (${W.party.members.map((m) => m.id)})`);
+  snap('grupo_sebaste');
+
+  // a IA luta sozinha: um possesso perto de Jorge apanha sem Jorge atacar
+  const { Possesso } = await import('../src/enemies.js');
+  const alvo = new Possesso(Math.floor(P().x / 48) + 3, Math.floor(P().y / 48));
+  W.enemies.push(alvo);
+  const hp0 = alvo.hp;
+  for (let i = 0; i < 240 && alvo.alive; i++) { step(1); immortal(); }
+  ok(!alvo.alive || alvo.hp < hp0, `companheiros atacam sozinhos (possesso ${hp0} → ${alvo.hp})`);
+  ok(W.party.members.some((m) => m.fury > 0), 'companheiros enchem a própria fúria');
+  for (const e of W.enemies) if (e.alive) e.takeDamage(9999, 0, 0, W);
+  step(2);
+
+  // caído: a poção levanta, a prece no altar também
+  const sab = W.party.members[0];
+  sab.takeHit(9999, W);
+  ok(sab.down, 'Sabra cai quando a vida acaba');
+  P().potions = 2;
+  sab.x = P().x + 30; sab.y = P().y;
+  w.closeOverlays(); press('potion'); step(2);
+  ok(!sab.down && P().potions === 1, 'Q perto de companheiro caído gasta a poção nele');
+  sab.takeHit(9999, W);
+  go('sebaste', 13, 18);
+  const alt = W.altars[0];
+  P().x = alt.x; P().y = alt.y + 30;
+  w.closeOverlays(); press('interact'); step(2);
+  ok(!sab.down && sab.hp === sab.hpMax, 'orar no altar levanta os companheiros');
+
+  // o menu do grupo: táticas e conversa
+  w.closeOverlays(); press('party'); step(2);
+  let d = w.getDialogue();
+  ok(d && d.baseName === 'O grupo', 'P no altar abre o menu do grupo');
+  if (d) {
+    d.skipToChoice();
+    ok(d.choose('Tática de Sabra (Atacar)'), 'menu oferece a tática de Sabra');
+    d.skipToChoice();
+    ok(d.choose('Proteger Jorge'), 'tática "Proteger Jorge" disponível');
+    d.skipToChoice();
+    ok(F.taticas?.sabra === 'proteger', 'tática de Sabra gravada');
+    ok(d.choose('Conversar com Sabra'), 'conversa com Sabra no menu');
+    d.skipToChoice();
+    ok(F.sabraDemetrio, 'Sabra e Demétrio trocam farpas na estrada');
+    ok(d.choose('Seguir viagem'), 'menu se fecha');
+    while (!d.done) d.advance();
+    step(2);
+  }
+  P().x = 20 * 48; P().y = 13 * 48;
+  w.closeOverlays(); press('party'); step(2);
+  ok(!w.getDialogue(), 'longe do altar o menu do grupo não abre');
+
+  // o paiol: o granito, o muro rachado e a mula
+  go('sebaste_paiol', 7, 9);
+  const pz = W.puzzle;
+  ok(pz && W.map.get(4, 6) === 33 && W.map.get(9, 6) === 32, 'paiol tem granito e muro rachado');
+  ok(W.party.beasts.length === 1 && W.party.beasts[0].name === 'Teimosa', 'a mula Teimosa está no paiol');
+  // sem Demétrio, o granito não se move
+  F.demetrioCaiu = true; step(3);
+  P().x = 4.5 * 48; P().y = 7.5 * 48 + 6;
+  hold('up', 50); step(3);
+  ok(W.map.get(4, 6) === 33, 'sem Demétrio o granito não se move');
+  delete F.demetrioCaiu; step(3);
+  ok(W.party.has('demetrio'), 'Demétrio volta à formação');
+  const g = push(4, 6, 'up', 3);
+  ok(g[0] === 4 && g[1] === 3 && W.map.get(4, 3) === 33, `Demétrio empurra o granito até a placa (${W.map.get(4, 3)})`);
+  // o Aríete derruba o muro rachado
+  P().x = 8.5 * 48; P().y = 6.5 * 48;
+  w.closeOverlays(); press('tool'); step(2);
+  ok(!W.map.isSolidTile(9, 6) && !W.map.isSolidTile(9, 7), 'o Aríete derruba o muro rachado');
+  ok(F.rachas?.['sebaste_paiol:9,6'], 'muro derrubado fica registrado');
+  // o Cinto laça Teimosa, que empaca sobre a placa pesada
+  const mula = W.party.beasts[0];
+  P().x = mula.x + 30; P().y = mula.y;
+  w.closeOverlays(); press('tool'); step(2);
+  ok(mula.led, 'o Cinto de Sabra laça Teimosa');
+  P().x = 13.5 * 48; P().y = 6.5 * 48;
+  for (let i = 0; i < 300 && mula.led; i++) { step(1); immortal(); }
+  ok(!mula.led && Math.floor(mula.x / 48) === 12 && Math.floor(mula.y / 48) === 7, `Teimosa empaca na placa (${Math.floor(mula.x / 48)},${Math.floor(mula.y / 48)})`);
+  step(3);
+  ok(F.puzzles?.['sebaste_paiol:selo'] && F.paiolAberto, 'granito e mula abrem o selo do paiol');
+  ok(!W.map.isSolidTile(11, 4), 'alcova do escudo aberta');
+  P().x = 11.5 * 48; P().y = 2.5 * 48;
+  step(30);
+  ok(P().inventory.some((it) => it.name === 'Escudo de Marcelino'), 'o escudo de Marcelino vai para a bolsa');
+  snap('paiol');
+
+  // de volta ao paiol: o muro continua no chão
+  go('sebaste', 15, 10);
+  go('sebaste_paiol', 7, 9);
+  ok(!W.map.isSolidTile(9, 6), 'muro derrubado continua derrubado');
+
+  // ferramenta sem nada por perto
+  go('sebaste', 20, 13);
+  ok(W.party.useTool(W) === 'nada', 'T sem alvo não faz nada');
+
+  // o diário ganha o paiol, cumprido
+  const ents = journalEntries(F);
+  ok(ents.some((e) => e.id === 'paiol' && e.done), 'diário registra o paiol cumprido');
+
+  // a formação sobrevive ao save
+  const { serializeWorld } = await import('../src/save.js');
+  const sv = JSON.parse(JSON.stringify(serializeWorld(W)));
+  ok(sv.flags.sabraNoGrupo && sv.flags.demetrioNoGrupo && sv.flags.taticas?.sabra === 'proteger', 'grupo e táticas vão no save');
+}
+
+// ---------- 8. um tempo de jogo livre ----------
 section('Laço do jogo');
 go('silena', 22, 14);
 for (let i = 0; i < 4; i++) { hold(['right', 'down', 'left', 'up'][i], 30); immortal(); }

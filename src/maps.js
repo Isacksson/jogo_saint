@@ -6,7 +6,8 @@ import { T } from './constants.js';
 const J = (t) => ({ who: 'Jorge', t });
 import { rng } from './map.js';
 import { FRAGMENT_TOTAL, fragmentCount } from './fragments.js';
-import { SILENA, SILENA_INTERIORS, CAPADOCIA_EXTRA_NPCS, PANTANO_EXTRA_NPCS } from './silena.js';
+import { SILENA, SILENA_INTERIORS, CAPADOCIA_EXTRA_NPCS, PANTANO_EXTRA_NPCS, makeInterior } from './silena.js';
+import { PAIOL, demetrioTalk } from './grupo.js';
 
 // Fábrica das Fossas: monta a estrutura comum a todas (antecâmara, arena, alcova
 // selada com portões, escada de descida, altar, portais e o espírito do santo) e
@@ -153,6 +154,7 @@ export const MAP_DEFS = {
   // ---------- a cidade sob o terror do Dragão (Fase 1: silena.js) ----------
   silena: SILENA,
   ...SILENA_INTERIORS,
+  sebaste_paiol: { ...makeInterior(PAIOL), beasts: PAIOL.beasts, treasures: PAIOL.treasures },
 
   // ---------- o pântano envenenado ----------
   pantano: {
@@ -473,10 +475,17 @@ export const MAP_DEFS = {
         sprite: 'teodoro', vendor: 'rufo',
         lines: () => ['A forja do Império agora marca ferro de denúncia. Prefiro afiar a tua lança.'],
       },
+      // Fase F2: Demétrio, tribuno da coorte que trouxe o edito (grupo.js)
+      {
+        id: 'demetrio', tx: 22, ty: 12, name: 'Demétrio, tribuno', sprite: 'jorge:28:-6',
+        when: (f) => !f.demetrioNoGrupo, talk: demetrioTalk,
+      },
     ],
     portals: [
       // Portal oeste expandido: Estradas do Império
       { x: 0, y: 11, w: 2, h: 4, roads: true },
+      // a caserna do meio: o paiol desabado (Fase F2)
+      { x: 15, y: 8, w: 1, h: 1, to: 'sebaste_paiol', tx: 7, ty: 9, door: true },
       // Portal sudeste: fossa da Ira
       { x: 30, y: 16, w: 3, h: 2, to: 'fossa_ira', tx: 4, ty: 3 },
     ],

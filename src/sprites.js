@@ -498,6 +498,49 @@ function tileSeal() {
   return c;
 }
 
+// muro rachado: pedra de catacumba com uma fenda em raio
+function tileCrack() {
+  const c = makeCanvas();
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#4a4038';
+  ctx.fillRect(0, 0, TILE, TILE);
+  ctx.fillStyle = '#6e6254';
+  ctx.fillRect(0, 0, 7, 7); ctx.fillRect(9, 0, 7, 7);
+  ctx.fillRect(0, 9, 4, 7); ctx.fillRect(6, 9, 10, 7);
+  ctx.fillStyle = '#1a1410';
+  for (const [x, y] of [[8, 0], [8, 1], [7, 2], [7, 3], [8, 4], [9, 5], [8, 6], [7, 7], [6, 8], [7, 9], [8, 10], [8, 11], [9, 12], [10, 13], [9, 14], [9, 15], [5, 8], [4, 9]]) ctx.fillRect(x, y, 1, 1);
+  return c;
+}
+
+// bloco pesado: granito escuro preso com cintas de ferro
+function tileHeavy() {
+  const c = makeCanvas();
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#26221e';
+  ctx.fillRect(0, 0, TILE, TILE);
+  ctx.fillStyle = '#5a544a';
+  ctx.fillRect(1, 1, 14, 13);
+  ctx.fillStyle = '#3e3a34';
+  ctx.fillRect(1, 4, 14, 2); ctx.fillRect(1, 10, 14, 2);
+  ctx.fillStyle = '#8a7a60';
+  ctx.fillRect(2, 4, 1, 2); ctx.fillRect(13, 4, 1, 2);
+  ctx.fillRect(2, 10, 1, 2); ctx.fillRect(13, 10, 1, 2);
+  return c;
+}
+
+// selo escrito: laje violeta coberta de letras que brilham
+function tileRune() {
+  const c = makeCanvas();
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#241c2e';
+  ctx.fillRect(0, 0, TILE, TILE);
+  ctx.fillStyle = '#3e3050';
+  ctx.fillRect(1, 1, 14, 14);
+  ctx.fillStyle = '#b898f0';
+  for (const [x, y, w, h] of [[3, 3, 3, 1], [4, 3, 1, 4], [9, 3, 4, 1], [11, 3, 1, 3], [3, 9, 1, 4], [3, 11, 3, 1], [9, 9, 3, 3], [10, 10, 1, 1]]) ctx.fillRect(x, y, w, h);
+  return c;
+}
+
 // Retorna { [tipoDeTile]: [frames...] } — a maioria tem 1+ variações, líquidos têm 2 fases.
 export function buildTiles() {
   const tiles = {};
@@ -520,6 +563,9 @@ export function buildTiles() {
   tiles[T.IWALL] = [tileInteriorWall()];
   tiles[T.BLOCK] = [tileBlock()];
   tiles[T.SEAL] = [tileSeal()];
+  tiles[T.CRACK] = [tileCrack()];
+  tiles[T.HEAVY] = [tileHeavy()];
+  tiles[T.RUNE] = [tileRune()];
   tiles[T.FURN] = [cut(2, 32)]; // nunca desenhado: o móvel cobre o piso base
   // nunca desenhados diretamente (viram objetos sobre um piso base),
   // mas mantidos aqui como reserva

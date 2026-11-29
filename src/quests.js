@@ -81,6 +81,17 @@ export const QUESTS = [
           : 'Jorge aceitou as moedas de Nicanor. O cambista sorri cada vez que o vê.' },
     ],
   },
+  {
+    id: 'paiol', title: 'O paiol de Sebaste',
+    stages: [
+      { when: (f) => f.demetrioNoGrupo,
+        text: 'Demétrio, tribuno da coorte do edito, marcha agora com Jorge. A caserna do meio de Forte Sebaste desabou por dentro: lá ficaram o escudo de Marcelino, um bloco de granito que nem quatro homens movem e a mula Teimosa.' },
+      { when: (f) => f.demetrioNoGrupo && f.sabraNoGrupo,
+        text: 'Com Sabra e Demétrio no grupo, o paiol tem solução: o Aríete de Demétrio (T) derruba muro rachado e empurra granito; o Cinto de Sabra (T) laça a mula. Duas placas pesadas seguram o selo.' },
+      { when: (f) => f.paiolAberto, done: true,
+        text: 'O selo do paiol se abriu sob o granito e a mula. O escudo de Marcelino saiu do entulho.' },
+    ],
+  },
 ];
 
 export function questStage(q, flags) {

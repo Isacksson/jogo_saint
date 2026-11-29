@@ -97,6 +97,7 @@ const KEYS = {
   up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD',
   interact: 'KeyE', attack: 'KeyJ', inventory: 'KeyI', corda: 'KeyR',
   journal: 'KeyN', enter: 'Enter', escape: 'Escape',
+  party: 'KeyP', tool: 'KeyT', potion: 'KeyQ',
 };
 
 function fire(type, code) {

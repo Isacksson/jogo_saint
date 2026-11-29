@@ -42,6 +42,10 @@ export const T = {
   FURN: 29,     // pegada de móvel (sólido; o móvel é desenhado como cenografia)
   BLOCK: 30,    // bloco de pedra empurrável
   SEAL: 31,     // porta de pedra lacrada por mecanismo
+  // Fase 2 (ferramentas do grupo)
+  CRACK: 32,    // muro rachado: o Aríete de Demétrio derruba
+  HEAVY: 33,    // bloco pesado: só se empurra com Demétrio no grupo
+  RUNE: 34,     // selo escrito: o Grimório de Atanásio desfaz
 };
 
 // Tiles que bloqueiam movimento
@@ -50,6 +54,7 @@ export const SOLID = new Set([
   T.ROOF, T.WALL, T.DOOR, T.CWALL, T.GATE,
   T.HELLWALL, T.LAVA,
   T.IWALL, T.FURN, T.BLOCK, T.SEAL,
+  T.CRACK, T.HEAVY, T.RUNE,
 ]);
 
 export const PLAYER_SPEED = 150; // px de tela por segundo
