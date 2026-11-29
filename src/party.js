@@ -36,7 +36,7 @@ export const COMPANIONS = {
     name: 'Demétrio', sprite: 'jorge:28:-6', hpBase: 120, hpLv: 12, color: '#c8b070',
     role: 'Escudo e machado', tool: 'ariete', toolName: 'Aríete de Demétrio',
     range: 44, atkCd: 1.0, dmg: 9, dmgLv: 1.6, guard: 0.55,
-    joined: (f) => !!f.demetrioNoGrupo && !f.demetrioCaiu,
+    joined: (f) => (!!f.demetrioNoGrupo && !f.demetrioCaiu) || !!f.demetrioVolta,
     special: 'Muralha de escudos',
   },
   atanasio: {

@@ -865,6 +865,185 @@ section('Ato II');
   w.closeOverlays();
 }
 
+// ---------- 8b. o Ato IV, a Paixão em Nicomédia (Fase F6) ----------
+section('Ato IV');
+{
+  const X = await import('../src/paixao.js');
+  const { roster } = await import('../src/party.js');
+  const guarda = {};
+  for (const k of ['atanasioNoGrupo', 'atanasioMorto', 'demetrioVolta', 'demetrioRedimido', 'cartaDaciano', 'milagres']) guarda[k] = F[k];
+  const m0 = { ...F.milagres };
+  const ate = (cond, n = 400) => { for (let i = 0; i < n && !cond(); i++) { step(3); immortal(); } return cond(); };
+  // termina a conversa aberta (cena disparada pelo mundo), escolhendo se pedirem
+  const fecha = (...picks) => {
+    const d = w.getDialogue();
+    if (!d) return false;
+    for (const pick of picks) { d.skipToChoice(); ok(d.choose(pick), `escolha "${pick}"`); }
+    while (!d.done) d.advance();
+    step(2);
+    return true;
+  };
+
+  // nenhum NPC nem túmulo dentro de parede
+  for (const id of Object.keys(X.PAIXAO_MAPS)) {
+    go(id, 3, 3);
+    ok(W.mapId === id, `mapa '${id}' abre`);
+    for (const n of X.PAIXAO_MAPS[id].npcs) ok(!W.map.isSolidTile(n.tx, n.ty), `${id}: '${n.id}' em tile livre (${n.tx},${n.ty})`);
+  }
+  w.closeOverlays();
+
+  // a Serpente caiu: em vez do epílogo, Nicomédia
+  delete F.paixaoFeita;
+  go('silena', 22, 14);
+  W.endingT = 0.05;
+  ok(ate(() => W.mapId === 'nic_cidade'), `a queda da Serpente leva a Nicomédia (${W.mapId})`);
+  ok(w.gameState === 'play', 'o epílogo espera o fim da Paixão');
+  ate(() => !w.inTransition(), 600); step(20); immortal(); snap('paixao_cidade');
+  ok(W.portals.find((p) => p.to === 'nicomedia').locked(F), 'a saída oeste está fechada: Jorge não volta atrás');
+
+  talk('alexandra');
+  ok(F.paixaoAcordo, 'Alexandra, a dama de véu, combina a entrada dos amigos');
+  F.demetrioRedimido = true;
+  go('nic_cidade', 4, 13);
+  talk('demetrio_volta');
+  ok(F.demetrioVolta && roster(F).includes('demetrio'), 'Demétrio redimido volta ao grupo em Nicomédia');
+  F.atanasioNoGrupo = true; F.atanasioMorto = false;
+
+  talk('edito_coluna', 'Arrancar o edito e rasgá-lo diante de todos');
+  ok(F.paixaoPreso && F.desarmado, 'rasgar o edito: preso e desarmado');
+  ok(ate(() => W.mapId === 'nic_carcere' && w.getDialogue()), `vai ao cárcere e tem a visão (${W.mapId})`);
+  ok(w.getDialogue()?.page?.text.includes('cela'), 'a cena da visão abre sozinha');
+  fecha();
+  ok(F.visaoCarcere, 'a voz do Senhor no cárcere');
+  ok(X.etapaPaixao(F) === 'roda', 'a próxima prova é a roda');
+
+  // sem armas: o ataque não sai
+  P().state = 'normal';
+  press('attack'); step(2);
+  ok(P().state !== 'attack', 'desarmado, Jorge não ataca');
+
+  // a roda de espadas
+  talk('carcereiro');
+  ok(ate(() => W.mapId === 'nic_roda'), `o carcereiro leva à roda (${W.mapId})`);
+  {
+    const r = W.rule;
+    ok(r && r.constructor.name === 'ProvaRoda', 'a arena tem a regra da roda');
+    const c = r.centro;
+    P().x = c.x + Math.cos(r.ang) * 200; P().y = c.y + 20 + Math.sin(r.ang) * 200;
+    P().invuln = 0; immortal();
+    const hp0 = P().hp;
+    r.update(0.001, W);
+    ok(P().hp < hp0, `o raio da roda fere quem está sobre a lâmina (${hp0} → ${P().hp})`);
+    ok(r.quemSabota(F).nome === 'Atanásio', 'com Atanásio, é ele quem sabota o eixo');
+    ate(() => !w.inTransition(), 600); step(20); immortal(); snap('paixao_roda');
+    ok(ate(() => w.getDialogue(), 900), 'a sabotagem completa parte a roda');
+    fecha();
+    ok(F.provaRoda, 'prova da roda vencida');
+  }
+  ok(ate(() => W.mapId === 'nic_carcere'), 'de volta ao cárcere');
+  ok(W.npcs.some((n) => n.id === 'alexandra_carcere' && n.visible(F)), 'Alexandra visita o cárcere');
+  talk('alexandra_carcere');
+
+  // o chumbo derretido
+  talk('carcereiro');
+  ok(ate(() => W.mapId === 'nic_chumbo'), `ao caldeirão (${W.mapId})`);
+  {
+    const r = W.rule;
+    P().shieldT = 0; immortal();
+    let hp0 = P().hp;
+    r.update(0.5, W);
+    ok(P().hp < hp0, `o chumbo queima sem o Jejum (${hp0} → ${Math.round(P().hp)})`);
+    F.milagres = { ...F.milagres, jejum: true };
+    P().faith = P().faithMax; P().castCd = 0;
+    P().tryCast('jejum', W);
+    ok(P().shieldT > 0, 'o Jejum de Antão protege no caldeirão');
+    immortal(); hp0 = P().hp; P().invuln = 9;
+    r.update(0.5, W);
+    ok(P().hp === hp0, 'com o Jejum, o calor não fere');
+    ate(() => !w.inTransition(), 600); step(20); immortal(); snap('paixao_chumbo');
+    ok(ate(() => { P().shieldT = 9; return !!w.getDialogue(); }, 900), 'o fogo se apaga depois de trinta segundos');
+    fecha();
+    ok(F.provaChumbo, 'prova do chumbo vencida');
+  }
+  ok(ate(() => W.mapId === 'nic_carcere'), 'de volta ao cárcere');
+
+  // o cemitério do oeste
+  talk('carcereiro');
+  ok(ate(() => W.mapId === 'nic_cemiterio'), `ao cemitério (${W.mapId})`);
+  {
+    w.closeOverlays();
+    const roteiro = W.npcs.find((n) => n.id === 'tumulo_0').getScript(W).map((s) => (typeof s === 'string' ? s : s.t || '')).join(' ');
+    ok(/sul|leste/.test(roteiro), 'a cova errada dá o rumo da certa');
+    const n0 = W.enemies.length;
+    talk('tumulo_1');
+    ok(W.enemies.length === n0 + 1, 'uma cova ímpar solta um imundo');
+    talk('tumulo_1');
+    ok(W.enemies.length === n0 + 1, 'a mesma cova não solta outro');
+    for (const e of W.enemies) e.dead = true;
+    ate(() => !w.inTransition(), 600); step(20); immortal(); snap('paixao_cemiterio');
+    talk(`tumulo_${X.TUMULO_CERTO}`);
+    ok(F.provaCemiterio, 'na cova certa o morto se levanta e pede o batismo');
+    ok(ate(() => w.getDialogue()), 'Daciano acusa Atanásio');
+    fecha();
+    ok(F.atanasioMorto && !roster(F).includes('atanasio'), 'Atanásio confessa e morre mártir');
+  }
+  ok(ate(() => W.mapId === 'nic_carcere'), 'de volta ao cárcere');
+
+  // o templo de Apolo
+  F.cartaDaciano = 'guardada';
+  talk('carcereiro');
+  ok(ate(() => W.mapId === 'nic_templo' && w.getDialogue()), `ao templo, diante do imperador (${W.mapId})`);
+  fecha();
+  ok(F.temploAberto, 'Diocleciano deixa Jorge falar com os deuses');
+  const e0 = W.enemies.filter((e) => e.alive).length;
+  for (let i = 0; i < 5; i++) talk(`idolo_${i}`);
+  ok(Object.keys(F.idolos || {}).length === 5, 'os cinco ídolos respondem');
+  ok(W.enemies.filter((e) => e.alive).length === e0 + 5, 'cada ídolo solta um possesso');
+  ate(() => !w.inTransition(), 600); step(20); immortal(); snap('paixao_templo');
+  step(5);
+  ok(!w.getDialogue(), 'o fogo espera os demônios vencidos');
+  for (const e of W.enemies) e.dead = true;
+  ok(ate(() => w.getDialogue()), 'com os demônios vencidos, o fogo do céu');
+  fecha();
+  ok(F.provaTemplo && F.alexandraMorta, 'o templo arde e Alexandra morre confessando');
+  ok(F.dacianoDesonrado, 'a carta guardada desonra Daciano diante do imperador');
+  ok(ate(() => W.mapId === 'nic_carcere'), 'de volta ao cárcere');
+  ok(!W.npcs.some((n) => n.id === 'alexandra_carcere' && n.visible(F)), 'Alexandra não volta à cela');
+
+  // o muro
+  talk('carcereiro');
+  ok(F.caminhoMuro, 'o carcereiro anuncia o muro');
+  ok(ate(() => W.mapId === 'nic_cidade'), `ao muro velho (${W.mapId})`);
+  ok(!W.npcs.some((n) => n.id === 'edito_coluna' && n.visible(F)), 'a coluna do edito some');
+  ate(() => !w.inTransition(), 600); step(20); immortal(); snap('paixao_muro');
+  talk('carrasco', 'Por Daciano e pelos que o servem');
+  ok(F.paixaoFeita && F.oracaoFinal === 'perdao', 'a última oração é pelos que o matam');
+  ok(ate(() => w.gameState === 'ending'), `o epílogo começa (${w.gameState})`);
+  const E = w.getEnding();
+  const tit = E.pages.map((p) => p.title);
+  for (const t of ['NICOMÉDIA', 'OS QUE O SEGUIRAM', 'DACIANO', 'LIDA', 'ANTIOQUIA, 1098', 'A LENDA ÁUREA']) ok(tit.includes(t), `epílogo tem '${t}'`);
+  const txt = (t) => E.pages.find((p) => p.title === t).lines.join(' ');
+  ok(txt('NICOMÉDIA').includes('rezou pelos que o matavam'), 'o epílogo lembra a oração escolhida');
+  ok(txt('DACIANO').includes('Despedido'), 'o epílogo lembra a carta');
+  ok(txt('ANTIOQUIA, 1098').includes('Demétrio'), 'em Antioquia, Demétrio cavalga com Jorge');
+  ok(txt('OS QUE O SEGUIRAM').includes('Atanásio') && txt('OS QUE O SEGUIRAM').includes('antes dele'), 'Atanásio morreu antes de Jorge');
+  snap('paixao_epilogo');
+  for (let i = 0; i < 20 && w.gameState === 'ending'; i++) { press('interact'); step(3); }
+  ok(w.gameState === 'play' && W.mapId === 'silena', `depois dos créditos, Silena (${W.mapId})`);
+  ok(!F.desarmado, 'Jorge volta armado ao pós-jogo');
+
+  // o epílogo muda com as escolhas
+  const alt = X.paginasEpilogo({ oracaoFinal: 'amigos', cartaDaciano: 'queimada', demetrioCaiu: true });
+  const at = (t) => alt.find((p) => p.title === t).lines.join(' ');
+  ok(!at('ANTIOQUIA, 1098').includes('Demétrio'), 'sem redenção, Demétrio não cavalga em Antioquia');
+  ok(at('NICOMÉDIA').includes('amigos') && at('DACIANO').includes('queimado'), 'outra oração e outra carta, outro epílogo');
+  ok(at('OS QUE O SEGUIRAM').includes('deserto'), 'Atanásio vivo volta ao deserto');
+
+  for (const [k, v] of Object.entries(guarda)) { if (v === undefined) delete F[k]; else F[k] = v; }
+  F.milagres = { ...m0, ...guarda.milagres };
+  w.closeOverlays();
+}
+
 // ---------- 9. um tempo de jogo livre ----------
 section('Laço do jogo');
 go('silena', 22, 14);

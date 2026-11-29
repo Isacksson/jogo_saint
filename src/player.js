@@ -166,6 +166,7 @@ export class Player {
     this.castCd = 0.5;
     sfx('cast');
     m.cast(world, this);
+    world.rule?.onCast?.(id, world);
     world.fx.text(this.x, this.y - 62, m.name + '!', '#a8c8f8');
   }
 
@@ -187,6 +188,7 @@ export class Player {
     this.dodgeCd = Math.max(0, this.dodgeCd - dt);
     this.comboWindow = Math.max(0, this.comboWindow - dt);
     this.castCd = Math.max(0, this.castCd - dt);
+    if (this.desarmadoAviso > 0) this.desarmadoAviso -= dt;
     this.shieldT = Math.max(0, this.shieldT - dt);
     this.ropeCd = Math.max(0, this.ropeCd - dt);
     this.invertT = Math.max(0, this.invertT - dt);
@@ -267,7 +269,13 @@ export class Player {
       this.animTime = 0;
     }
 
-    if (input.wasPressed('attack')) {
+    // Ato IV: Daciano tirou-lhe as armas; só a oração e os milagres restam
+    if (world.flags.desarmado && (input.wasPressed('attack') || input.wasPressed('heavy'))) {
+      if (!(this.desarmadoAviso > 0)) {
+        world.fx.text(this.x, this.y - 58, 'Jorge está desarmado. Reza (1 a 7) e confia nos amigos.', '#c8b8a0');
+        this.desarmadoAviso = 2.5;
+      }
+    } else if (input.wasPressed('attack')) {
       const step = this.comboWindow > 0 ? (this.comboStep + 1) % 3 : 0;
       this.startLight(step);
     } else if (input.wasPressed('heavy')) {

@@ -1,6 +1,7 @@
 // A Lenda Áurea: Jorge e o Dragão — boot, mundo, mapas e game loop
 
 import { ATOII_SCENES, atoIIEnter, atoIIOnBlessing, precoEdito } from './atoii.js';
+import { PAIXAO_SCENES, makeProva, paixaoEnter, viagemPaixao, paginasEpilogo } from './paixao.js';
 import { TILE, TILE_PX, VIEW_W, VIEW_H, T, SCALE } from './constants.js';
 import { input } from './input.js';
 import { loadAssets } from './assets.js';
@@ -108,6 +109,7 @@ function getMap(id) {
     mapNpcs[id] = (MAP_DEFS[id].npcs || []).map((d) => new Npc(d));
     if (MAP_DEFS[id].puzzle) roomPuzzles[id] = new RoomPuzzle(id, gameMaps[id], MAP_DEFS[id].puzzle);
     if (MAP_DEFS[id].gallery) galleryRules[id] = new GalleryRule(id, MAP_DEFS[id], gameMaps[id]);
+    if (MAP_DEFS[id].paixao) galleryRules[id] = makeProva(MAP_DEFS[id]);
   }
   return gameMaps[id];
 }
@@ -213,6 +215,8 @@ window.talkTo = (id) => {
   return dlg;
 };
 window.getDialogue = () => dlg;
+window.inTransition = () => !!trans;
+window.getEnding = () => ({ page: endPage, pages: endingPages });
 // um inimigo novo no mapa atual (glutões da Gula, guarnição da Ira)
 world.spawnEnemy = (type, tx, ty) => {
   const [fx0, fy0] = findFree(world.map, tx, ty);
@@ -345,6 +349,8 @@ function enterMap(id, tx, ty) {
 
   // Ato II: editos, o mercador de vinho, a queda de Demétrio, Rafael
   atoIIEnter(world, id);
+  // Ato IV: a visão do cárcere, a entrada no templo
+  paixaoEnter(world, id);
 
   // a emboscada: um Cavaleiro barra a estrada adiante (GDD §2.6)
   const amb = Object.values(AMBUSHES).find((a) => a.to === id);
@@ -506,7 +512,7 @@ function openPartyMenu(force = false) {
 }
 
 // cenas que o mundo dispara (o áugure vencido, o dragão domado)
-const SCENES = { augure: augureScene, dragaoDomado: dragonTamedScene, sonhoMiguel: sonhoMiguelScene, ...ATOII_SCENES };
+const SCENES = { augure: augureScene, dragaoDomado: dragonTamedScene, sonhoMiguel: sonhoMiguelScene, ...ATOII_SCENES, ...PAIXAO_SCENES };
 function startScene(pd) {
   dlg = new Dialogue(null, SCENES[pd.scene](world.flags), world, {
     name: pd.name, portrait: pd.sprite ? undefined : null, backdrop: pd.backdrop,
@@ -1010,7 +1016,8 @@ function renderDarkness(cam, mode) {
 
 // ---------- o epílogo das rosas (D2, GDD Ato III) ----------
 
-const ENDING_PAGES = [
+// substituído por paginasEpilogo(flags) quando o epílogo começa (Ato IV)
+let endingPages = [
   {
     title: 'AS PORTAS',
     lines: [
@@ -1082,7 +1089,7 @@ function renderRose(cx, cy, s) {
 function renderEnding() {
   ctx.fillStyle = '#0c0a08';
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-  const pg = ENDING_PAGES[endPage];
+  const pg = endingPages[endPage];
   ctx.save();
   ctx.textAlign = 'center';
   ctx.fillStyle = '#e8c860';
@@ -1106,7 +1113,7 @@ function renderEnding() {
   ctx.fillStyle = '#f0e0b0';
   ctx.font = 'bold 15px Georgia, serif';
   ctx.fillText(
-    endPage < ENDING_PAGES.length - 1 ? 'E — continuar' : 'E — voltar a Silena',
+    endPage < endingPages.length - 1 ? 'E — continuar' : 'E — voltar a Silena',
     VIEW_W / 2, 486
   );
   ctx.restore();
@@ -1186,8 +1193,9 @@ function frame(now) {
     setMood('peace');
     if (input.wasPressed('interact') || input.wasPressed('attack')) {
       endPage++;
-      if (endPage >= ENDING_PAGES.length) {
-        // pós-jogo: Silena batizada espera o cavaleiro
+      if (endPage >= endingPages.length) {
+        // pós-jogo: Silena batizada espera o cavaleiro (de novo armado)
+        world.flags.desarmado = false;
         gameState = 'play';
         enterMap('silena', 22, 14);
         saveGame(world);
@@ -1352,9 +1360,15 @@ function frame(now) {
       world.endingT -= dt;
       if (world.endingT <= 0) {
         world.endingT = 0;
-        endPage = 0;
-        gameState = 'ending';
-        sfx('level');
+        if (!world.flags.paixaoFeita) {
+          // a Serpente caiu, mas a história de Jorge termina em Nicomédia (Ato IV)
+          viagemPaixao(world);
+        } else {
+          endPage = 0;
+          endingPages = paginasEpilogo(world.flags);
+          gameState = 'ending';
+          sfx('level');
+        }
       }
     }
 

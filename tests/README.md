@@ -18,6 +18,10 @@
 - o Ato II (Fase F5): os quatro editos nos pregoeiros e nos preços, as estradas
   em qualquer ordem, Atanásio e os dois copos, os rolos de Porto, os três atos
   do Ancião, a queda e a volta de Demétrio, Rafael, as virtudes e o diário que rola;
+- o Ato IV (Fase F6): a ida a Nicomédia depois da Serpente, o edito rasgado,
+  Jorge desarmado, as quatro provas (roda, chumbo, cemitério, templo), as mortes
+  de Atanásio e de Alexandra, o muro, o epílogo que muda com as escolhas e a
+  volta a Silena;
 
 ## Como rodar
 

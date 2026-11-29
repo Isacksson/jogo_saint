@@ -11,6 +11,7 @@ import { PAIOL, demetrioTalk } from './grupo.js';
 import { PROLOGO_MAPS } from './prologo.js';
 import { GALLERY_MAPS } from './galerias.js';
 import { aplicarAtoII } from './atoii.js';
+import { PAIXAO_MAPS } from './paixao.js';
 
 // Fábrica das Fossas: monta a estrutura comum a todas (antecâmara, arena, alcova
 // selada com portões, escada de descida, altar, portais e o espírito do santo) e
@@ -81,6 +82,7 @@ export const MAP_DEFS = {
 
   // ---------- as galerias das fossas (Fase F4: galerias.js) ----------
   ...GALLERY_MAPS,
+  ...PAIXAO_MAPS,
 
   // ---------- clareira inicial ----------
   capadocia: {

@@ -5,10 +5,10 @@ juntou F0 e F1 (Silena). Aqui seguem F2 a F10, uma por vez, cada uma com o
 teste de fumaça ampliado, commit e push.
 
 - Branch: `claude/expansao-fases` (criada de `claude/fase-1-silena`, 3c2ba68)
-- Última fase concluída: **F5, Ato II** (hash: `git log --oneline --grep "^F5"`)
-- Teste: `CANVAS_MODULE_DIR=~/canvas-harness node tests/smoke.mjs` → 453 ok, 0 falha, 0 erro
-- Próxima fase: **F6, a Paixão em Nicomédia** (as mortes de Alexandra e de Atanásio, a coda de Antioquia)
-- Histórico: F2 em 1546d72 (198 ok), F3 em 0e96d0e (243 ok), F4 em e8d0905 (356 ok), F5 em 47b7a1e (453 ok)
+- Última fase concluída: **F6, a Paixão em Nicomédia** (hash: `git log --oneline --grep "^F6"`)
+- Teste: `CANVAS_MODULE_DIR=~/canvas-harness node tests/smoke.mjs` → 572 ok, 0 falha, 0 erro
+- Próxima fase: **F7, capítulos opcionais** (Bel e o dragão da Babilônia, Tobias, Líbano, Lida)
+- Histórico: F2 em 1546d72 (198 ok), F3 em 0e96d0e (243 ok), F4 em e8d0905 (356 ok), F5 em 47b7a1e (453 ok), F6 em (ver abaixo, 572 ok)
 
 ## O que cada fase acrescentou
 
@@ -102,6 +102,39 @@ teste de fumaça ampliado, commit e push.
   Eunice (Tesouro), Lívia e Bassiano (Jardim), Ambrósio e Cláudia (Núrsia).
 - Diário: cinco missões novas e a página das virtudes; a lista rola.
 
+### F6, o Ato IV (a Paixão)
+- `src/paixao.js`: seis mapas (`nic_cidade`, `nic_carcere`, `nic_roda`,
+  `nic_chumbo`, `nic_cemiterio`, `nic_templo`), as cenas e as regras das provas
+  (entram em `world.rule`, como as galerias).
+- Fluxo: a queda da Serpente arma `endingT`; ao expirar, se `!paixaoFeita`,
+  Jorge vai a Nicomédia com letreiro. Alexandra (a dama de véu) combina a entrada
+  dos amigos; Demétrio redimido volta ao grupo (`demetrioVolta`). Rasgar o edito
+  na coluna prende Jorge e o desarma (`desarmado`: ataque e golpe pesado
+  bloqueados, milagres liberados).
+- Cárcere: a visão do Senhor na primeira noite; Quirino, o carcereiro, leva às
+  provas na ordem (`etapaPaixao`); Alexandra visita entre as provas.
+- A roda de espadas: quatro raios que giram cada vez mais rápido e lascas do
+  eixo; Jorge só desvia enquanto um amigo sabota o eixo (Atanásio 30 s,
+  Demétrio 34 s, Sabra 38 s).
+- O chumbo: o calor tira 9 de vida por segundo, metade sem o Jejum aprendido;
+  o Jejum de Antão anula o calor; bolhas estouram perto de Jorge; 30 s.
+  Gancho novo `world.rule.onCast` em `tryCast`.
+- O cemitério: vinte lápides, a certa é a 13. As erradas dão o rumo (Atanásio,
+  o Anjo ou a intuição) e metade solta um imundo. O Anjo brilha perto da certa.
+  O morto ressuscitado pede batismo; se Atanásio está no grupo, Daciano o acusa
+  e ele morre mártir (`atanasioMorto`).
+- O templo: Diocleciano em pessoa, cansado e com medo. Cinco ídolos respondem
+  com a voz do demônio e soltam um possesso cada; vencidos, o fogo do céu.
+  Com `cartaDaciano === 'guardada'`, Diocleciano lê a carta e despede Daciano
+  (`dacianoDesonrado`). Alexandra confessa e morre no caminho.
+- O muro: a última oração (invocação, perdão ou amigos), Demétrio ao lado ou de
+  olhos baixos na escolta, Sabra e o Anjo. Depois, o epílogo.
+- Epílogo montado por `paginasEpilogo(flags)`: Portas, Silena, Nicomédia (com a
+  oração), os que o seguiram, Daciano (fogo do céu na volta, varia com a carta),
+  Lida e as rosas, Antioquia 1098 (Demétrio só se voltou ou foi redimido),
+  créditos. O pós-jogo devolve as armas.
+- `party.js`: Demétrio entra também por `demetrioVolta`.
+
 ## Adaptações em relação ao plano
 - Jorge é o único controlado (decisão do usuário). "Sabra e Demétrio jogáveis"
   virou: lutam por IA e cada um empresta uma ferramenta pela tecla T.
@@ -117,6 +150,10 @@ teste de fumaça ampliado, commit e push.
   dizia "meus meninos" e Ágata é nome da vinhateira do Jardim. O Ancião não é
   nomeado; os três atos seguem a estrutura da história do sábio que anda com
   um discípulo impaciente. As virtudes valem só como desconto de Fé por ora.
+- F6: a Legenda Áurea fala em vários dias de tormento; o jogo condensa em quatro
+  provas jogáveis e não mostra sangue. O carcereiro ganhou nome (Quirino). A
+  ressurreição no cemitério segue a vida oriental de Jorge; o fogo sobre Daciano
+  fica no epílogo. Sem armas, Jorge vence pelos milagres e pelos amigos.
 - Formação de no máximo dois. Com só dois no grupo até a F5, o menu de troca
   aparece quando Atanásio entrar.
 
@@ -125,4 +162,7 @@ teste de fumaça ampliado, commit e push.
 - Para a F6: `demetrioRedimido`, `cartaDaciano`, `marcelinoDestino`,
   `defendeuDemetrio` e `virtudes(f)` estão prontos para o julgamento em
   Nicomédia; `atanasioMorto` tira Atanásio do grupo.
+- Para a F7: Lida já aparece no epílogo; o capítulo jogável de Lida pode reusar
+  o letreiro e a flag `paixaoFeita` como pós-jogo. `window.getEnding()` e
+  `window.inTransition()` ajudam nos testes.
 - Ao criar sala com placas pesadas, lembre que `Beast` empaca sozinha sobre placa pesada.
