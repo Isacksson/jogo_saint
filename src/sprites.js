@@ -100,9 +100,71 @@ export function buildDragonSprites() {
   return dragonCache;
 }
 
+// ---------- variações de NPC por recoloração ----------
+// O pack traz poucos aldeões; para o elenco de Silena cada pessoa ganha uma
+// variação de cor própria. Nome no formato 'base:matiz:luz' (ex.: 'mira:140:-8'):
+// gira o matiz das roupas e do cabelo em graus e soma luz (-40..40), poupando a
+// pele e os contornos para que ninguém fique com o rosto verde.
+
+function rgbToHsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  if (max === min) return [0, 0, l];
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let h;
+  if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+  else if (max === g) h = (b - r) / d + 2;
+  else h = (r - g) / d + 4;
+  return [h * 60, s, l];
+}
+
+function hslToRgb(h, s, l) {
+  h = ((h % 360) + 360) % 360 / 360;
+  if (s === 0) return [l * 255, l * 255, l * 255];
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+  const p = 2 * l - q;
+  const f = (t) => {
+    if (t < 0) t += 1;
+    if (t > 1) t -= 1;
+    if (t < 1 / 6) return p + (q - p) * 6 * t;
+    if (t < 1 / 2) return q;
+    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+    return p;
+  };
+  return [f(h + 1 / 3) * 255, f(h) * 255, f(h - 1 / 3) * 255];
+}
+
+function isSkin(h, s, l) {
+  return h >= 8 && h <= 42 && s >= 0.25 && l >= 0.55 && l <= 0.9;
+}
+
+function recolor(img, hue, light) {
+  const c = makeCanvas(img.width, img.height);
+  const ctx = c.getContext('2d');
+  ctx.drawImage(img, 0, 0);
+  const data = ctx.getImageData(0, 0, c.width, c.height);
+  const px = data.data;
+  for (let i = 0; i < px.length; i += 4) {
+    if (px[i + 3] === 0) continue;
+    const [h, s, l] = rgbToHsl(px[i], px[i + 1], px[i + 2]);
+    if (l < 0.16 || isSkin(h, s, l)) continue; // contorno e pele ficam
+    const nl = Math.max(0, Math.min(1, l + light / 100));
+    const [r, g, b] = s < 0.08 ? [nl * 255, nl * 255, nl * 255] : hslToRgb(h + hue, s, nl);
+    px[i] = r; px[i + 1] = g; px[i + 2] = b;
+  }
+  ctx.putImageData(data, 0, 0);
+  return c;
+}
+
 const npcCache = {};
 export function npcSprite(name) {
-  if (!npcCache[name]) npcCache[name] = sheetDirs(images[name]);
+  if (!npcCache[name]) {
+    const [base, hue, light] = name.split(':');
+    const img = hue === undefined ? images[base] : recolor(images[base], +hue || 0, +light || 0);
+    npcCache[name] = sheetDirs(img);
+  }
   return npcCache[name];
 }
 
@@ -120,6 +182,25 @@ export function buildObjects() {
       cross: cut(8, 7, 1, 1),        // cruz de madeira (altar)
       grave: cut(9, 7, 1, 1),        // lápide
       lantern: cut(11, 27, 1, 2),    // lanterna de pedra
+      // Fase 1: a casa de telha vermelha (palácio) e a mobília dos interiores
+      houseRed: cut(12, 0, 4, 3),
+      urn: cut(3, 4),                // a urna de barro do sorteio
+      column: cut(4, 4, 1, 2),       // coluna do templo
+      bed: cut(8, 6),
+      barrel: cut(2, 6),
+      pot: cut(1, 6),
+      crate: cut(11, 3),
+      chest: cut(11, 4),
+      shelf: cut(16, 7),
+      rack: cut(14, 5, 2, 1),        // armeiro com espada
+      bucket: cut(13, 3),
+      bookcase: cut(10, 37, 1, 2),
+      bookcase2: cut(12, 37, 1, 2),
+      drawers: cut(4, 38, 2, 1),
+      table: cut(18, 38, 2, 1),
+      stool: cut(16, 38),
+      jar: cut(2, 38),
+      planter: cut(1, 38),
     };
   }
   return objectCache;
@@ -324,6 +405,99 @@ function tileStairs() {
   return c;
 }
 
+// parede caiada dos interiores: reboco claro com rodapé de madeira
+function tileInteriorWall() {
+  const c = makeCanvas();
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#d8c8a4';
+  ctx.fillRect(0, 0, TILE, TILE);
+  ctx.fillStyle = '#c4b28a';
+  ctx.fillRect(0, 4, TILE, 1);
+  ctx.fillRect(0, 9, TILE, 1);
+  ctx.fillStyle = '#7a5434';
+  ctx.fillRect(0, 12, TILE, 4);
+  ctx.fillStyle = '#5a3c24';
+  ctx.fillRect(0, 15, TILE, 1);
+  return c;
+}
+
+// assoalho de tábuas: três tábuas por tile, juntas desencontradas
+function tileWood(v) {
+  const c = makeCanvas();
+  const ctx = c.getContext('2d');
+  const tones = v ? ['#a8743e', '#9c6a38', '#b07a42'] : ['#9c6a38', '#b07a42', '#a8743e'];
+  for (let i = 0; i < 3; i++) {
+    const y = i * 5 + (i === 2 ? 1 : 0);
+    const h = i === 2 ? 5 : 5;
+    ctx.fillStyle = tones[i];
+    ctx.fillRect(0, y, TILE, h);
+    ctx.fillStyle = '#c48c50';
+    ctx.fillRect(0, y, TILE, 1);
+    ctx.fillStyle = '#6e4626';
+    ctx.fillRect(0, y + h - 1, TILE, 1);
+    const jx = (i * 6 + v * 5) % 14 + 1;
+    ctx.fillRect(jx, y, 1, h);
+  }
+  ctx.fillStyle = '#6e4626';
+  ctx.fillRect(0, 10, TILE, 1);
+  return c;
+}
+
+// lajota clara de palácio e templo: quatro placas por tile
+function tilePlaster(v) {
+  const c = makeCanvas();
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = v ? '#e2d4b2' : '#ddceaa';
+  ctx.fillRect(0, 0, TILE, TILE);
+  ctx.fillStyle = '#f0e6cc';
+  ctx.fillRect(0, 0, TILE, 1);
+  ctx.fillRect(0, 0, 1, TILE);
+  ctx.fillRect(8, 0, 1, TILE);
+  ctx.fillRect(0, 8, TILE, 1);
+  ctx.fillStyle = '#b8a682';
+  ctx.fillRect(7, 0, 1, TILE);
+  ctx.fillRect(15, 0, 1, TILE);
+  ctx.fillRect(0, 7, TILE, 1);
+  ctx.fillRect(0, 15, TILE, 1);
+  if (v) { ctx.fillStyle = '#cbbb96'; ctx.fillRect(3, 11, 2, 1); ctx.fillRect(11, 3, 1, 2); }
+  return c;
+}
+
+// bloco de pedra que se empurra: faces chanfradas e uma cruz gravada
+function tileBlock() {
+  const c = makeCanvas();
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#3a3634';
+  ctx.fillRect(0, 0, TILE, TILE);
+  ctx.fillStyle = '#8a847a';
+  ctx.fillRect(1, 1, 14, 13);
+  ctx.fillStyle = '#a8a294';
+  ctx.fillRect(1, 1, 14, 2);
+  ctx.fillRect(1, 1, 2, 13);
+  ctx.fillStyle = '#5e5a52';
+  ctx.fillRect(1, 12, 14, 2);
+  ctx.fillStyle = '#4a463e';
+  ctx.fillRect(7, 4, 2, 7);
+  ctx.fillRect(5, 6, 6, 2);
+  return c;
+}
+
+// porta lacrada: lajes escuras com um selo dourado no centro
+function tileSeal() {
+  const c = makeCanvas();
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#2a2420';
+  ctx.fillRect(0, 0, TILE, TILE);
+  ctx.fillStyle = '#5a4c3e';
+  ctx.fillRect(1, 0, 6, TILE);
+  ctx.fillRect(9, 0, 6, TILE);
+  ctx.fillStyle = '#c89a3c';
+  ctx.fillRect(6, 6, 4, 4);
+  ctx.fillStyle = '#f0d060';
+  ctx.fillRect(7, 7, 2, 2);
+  return c;
+}
+
 // Retorna { [tipoDeTile]: [frames...] } — a maioria tem 1+ variações, líquidos têm 2 fases.
 export function buildTiles() {
   const tiles = {};
@@ -341,6 +515,12 @@ export function buildTiles() {
   tiles[T.HELLWALL] = [tileHellWall()];
   tiles[T.LAVA] = [tileLava(0), tileLava(1)];
   tiles[T.STAIRS] = [tileStairs()];
+  tiles[T.WOOD] = [tileWood(0), tileWood(1)];
+  tiles[T.PLASTER] = [tilePlaster(0), tilePlaster(1)];
+  tiles[T.IWALL] = [tileInteriorWall()];
+  tiles[T.BLOCK] = [tileBlock()];
+  tiles[T.SEAL] = [tileSeal()];
+  tiles[T.FURN] = [cut(2, 32)]; // nunca desenhado: o móvel cobre o piso base
   // nunca desenhados diretamente (viram objetos sobre um piso base),
   // mas mantidos aqui como reserva
   tiles[T.TREE] = [cut(19, 17)];

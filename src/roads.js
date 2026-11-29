@@ -21,7 +21,7 @@ export const NODES = [
   {
     id: 'silena', name: 'Silena', px: 0.32, py: 0.58,
     desc: 'A Cidade do Dragão. As Portas do Abismo dormem sob ela.',
-    dest: { to: 'silena', tx: 41, ty: 15 },
+    dest: { to: 'silena', tx: 54, ty: 15 },
     unlocked: () => true,
   },
   {

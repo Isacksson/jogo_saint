@@ -35,6 +35,13 @@ export const T = {
   TREASURE: 23, // piso com moedas da Fossa da Avareza
   ROSEFLOOR: 24,// piso de pétalas da Fossa da Luxúria
   SLOTHFLOOR: 25,// pedra tomada de musgo da Fossa da Preguiça
+  // Fase 1 (interiores e peças de puzzle)
+  WOOD: 26,     // assoalho de tábuas dos interiores
+  PLASTER: 27,  // piso de lajota clara (palácio, templo)
+  IWALL: 28,    // parede caiada de interior
+  FURN: 29,     // pegada de móvel (sólido; o móvel é desenhado como cenografia)
+  BLOCK: 30,    // bloco de pedra empurrável
+  SEAL: 31,     // porta de pedra lacrada por mecanismo
 };
 
 // Tiles que bloqueiam movimento
@@ -42,6 +49,7 @@ export const SOLID = new Set([
   T.WATER, T.TREE, T.ROCK, T.POISON, T.DEADTREE,
   T.ROOF, T.WALL, T.DOOR, T.CWALL, T.GATE,
   T.HELLWALL, T.LAVA,
+  T.IWALL, T.FURN, T.BLOCK, T.SEAL,
 ]);
 
 export const PLAYER_SPEED = 150; // px de tela por segundo

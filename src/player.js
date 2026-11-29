@@ -376,7 +376,8 @@ export class Player {
     const temCajado = hasInstrument(world.flags, 'cajado');
     const temBalanca = hasInstrument(world.flags, 'balanca');
     const temGrinalda = hasInstrument(world.flags, 'grinalda');
-    if (!temCorda && !temEspelho && !temCajado && !temBalanca && !temGrinalda) return;
+    const temCirio = hasInstrument(world.flags, 'cirio');
+    if (!temCorda && !temEspelho && !temCajado && !temBalanca && !temGrinalda && !temCirio) return;
 
     // 1) um mecanismo adormecido (pira, sino...): o instrumento certo o desperta
     for (const b of world.beacons || []) {

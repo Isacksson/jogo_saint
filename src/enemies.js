@@ -1,7 +1,7 @@
 // Demônios: Imundo (bando, corpo a corpo) e Serpe (cospe veneno à distância)
 
 import { TILE_PX, SCALE } from './constants.js';
-import { buildEnemySprites, buildDragonSprites, buildPlayerSprites } from './sprites.js';
+import { buildEnemySprites, buildDragonSprites, buildPlayerSprites, npcSprite } from './sprites.js';
 import { images } from './assets.js';
 import { rollDrop, GroundItem } from './items.js';
 import { sfx } from './audio.js';
@@ -1152,6 +1152,13 @@ export class Dragao extends Enemy {
 
   onDeath(world) {
     world.flags.dragaoDerrotado = true;
+    // a besta do Ato I não morre no covil: Sabra a doma com o cinto e a leva à
+    // praça, onde Jorge a mata diante de Silena (Legenda Áurea). As Serpentes
+    // herdam esta classe e não passam por aqui.
+    if (this.constructor === Dragao) {
+      world.flags.dragaoDomado = true;
+      world.pendingDialogue = { name: 'Covil do Dragão', portrait: null, scene: 'dragaoDomado' };
+    }
     sfx('roar');
     world.fx.addShake(10);
     world.fx.burst(this.x, this.y - 20, '#f08030', 40, 300);
@@ -1654,5 +1661,140 @@ export class Venom {
     ctx.beginPath();
     ctx.arc(x - 1, y - 1, 3, 0, Math.PI * 2);
     ctx.fill();
+  }
+}
+
+// ---------- Tarquício, o Áugure: chefe do porão de Silena (Fase 1) ----------
+// Um homem, não um demônio: mantém distância, lança agouros em leque, some e
+// reaparece entre as caixas e, ferido, chama os imundos que o servem. Vencido,
+// não morre: cai de joelhos e Jorge decide o destino dele (silena.js).
+
+export class Omen extends Venom {
+  constructor(x, y, dirX, dirY) {
+    super(x, y, dirX, dirY);
+    this.vx = dirX * 210;
+    this.vy = dirY * 210;
+    this.dmg = 9;
+  }
+
+  splash(world) {
+    this.dead = true;
+    world.fx.burst(this.x, this.y, '#a070d0', 6, 110);
+  }
+
+  render(ctx, cam) {
+    const x = this.x - cam.x, y = this.y - cam.y;
+    ctx.fillStyle = '#4a2a6a';
+    ctx.beginPath();
+    ctx.arc(x, y, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#c8a0f0';
+    ctx.beginPath();
+    ctx.arc(x - 1, y - 1, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+export class Augure extends Enemy {
+  constructor(tx, ty) {
+    super(tx, ty);
+    this.hpMax = 240;
+    this.hp = 240;
+    this.speed = 75;
+    this.xpValue = 160;
+    this.scale = 1.35;
+    this.blood = '#6a2a4a';
+    this.isBoss = true;
+    this.bossName = 'Tarquício, o Áugure';
+    this.castCd = 1.5;
+    this.blinkCd = 4;
+    this.summoned = false;
+    this.spoke = false;
+  }
+
+  get enraged() {
+    return this.hp <= this.hpMax * 0.3;
+  }
+
+  blink(world) {
+    const p = world.player;
+    for (let i = 0; i < 20; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = 170 + Math.random() * 120;
+      const nx = p.x + Math.cos(a) * r, ny = p.y + Math.sin(a) * r;
+      if (world.map.isSolidAt(nx, ny) || world.map.isSolidAt(nx, ny - 20)) continue;
+      world.fx.burst(this.x, this.y - 20, '#a070d0', 14, 160);
+      this.x = nx;
+      this.y = ny;
+      world.fx.burst(this.x, this.y - 20, '#a070d0', 14, 160);
+      sfx('cast');
+      return;
+    }
+  }
+
+  update(dt, world) {
+    if (!this.alive) return;
+    this.updateCommon(dt, world);
+    if (this.stunT > 0 || this.bindT > 0) return;
+    this.animTime += dt;
+    const p = world.player;
+    const dx = p.x - this.x, dy = p.y - this.y;
+    const dist = Math.hypot(dx, dy) || 1;
+
+    if (!this.spoke && dist < 380) {
+      this.spoke = true;
+      world.fx.text(this.x, this.y - 70, 'As aves me disseram que virias, tribuno!', '#c8a0f0');
+    }
+    if (!this.summoned && this.hp <= this.hpMax * 0.5) {
+      this.summoned = true;
+      world.fx.text(this.x, this.y - 70, 'Servos do lago, a mim!', '#e88060');
+      world.fx.addShake(5);
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2 + 0.4;
+        const m = new Imundo(0, 0);
+        m.x = this.x + Math.cos(a) * 70;
+        m.y = this.y + Math.sin(a) * 70;
+        if (world.map.isSolidAt(m.x, m.y)) { m.x = this.x; m.y = this.y; }
+        world.enemies.push(m);
+        world.fx.burst(m.x, m.y - 10, '#7c1810', 10, 150);
+      }
+    }
+
+    this.dir = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+    this.blinkCd -= dt;
+    if (dist < 95 && this.blinkCd <= 0) {
+      this.blink(world);
+      this.blinkCd = this.enraged ? 2.5 : 4;
+      return;
+    }
+    if (dist < 170) this.move(world.map, (-dx / dist) * this.speed, (-dy / dist) * this.speed, dt);
+    else if (dist > 300) this.move(world.map, (dx / dist) * this.speed, (dy / dist) * this.speed, dt);
+
+    this.castCd -= dt;
+    if (p.alive && this.castCd <= 0 && dist < 520) {
+      this.castCd = this.enraged ? 1.1 : 1.8;
+      const base = Math.atan2(dy, dx);
+      const n = this.enraged ? 5 : 3;
+      for (let i = 0; i < n; i++) {
+        const a = base + (i - (n - 1) / 2) * 0.28;
+        world.projectiles.push(new Omen(this.x, this.y - 24, Math.cos(a), Math.sin(a)));
+      }
+    }
+  }
+
+  onDeath(world) {
+    world.flags.augureVencido = true;
+    world.fx.text(this.x, this.y - 80, 'O áugure cai de joelhos!', '#f8d860');
+    world.pendingDialogue = { name: 'Tarquício, o áugure', sprite: 'anastacio:260:-18', scene: 'augure' };
+  }
+
+  render(ctx, cam) {
+    if (!this.alive) return;
+    const sheet = npcSprite('anastacio:260:-18');
+    const frame = sheet[this.dir][Math.floor(this.animTime * 5) % 4];
+    ctx.save();
+    if (this.enraged) ctx.filter = 'saturate(1.6) brightness(1.1)';
+    this.renderSprite(ctx, cam, frame);
+    ctx.restore();
   }
 }

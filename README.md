@@ -25,6 +25,10 @@ python3 -m http.server 8000
 | Milagres (após receber a relíquia) | 1 – 7 |
 | Silenciar música e sons | M |
 | Inventário | I / Esc |
+| Falar, examinar, alavancas e braseiros | E |
+| Escolher resposta no diálogo | ↑ ↓ e E |
+| Diário de missões | N |
+| Empurrar bloco de pedra | segurar a direção contra ele |
 | Orar no altar (cura + salva o jogo) | E |
 | Reerguer-se após cair | Enter |
 

@@ -12,7 +12,7 @@ import {
   Imundo, ImundoChefe, Amon, Dragao, Serpe,
   Invejoso, Leviata, Possesso, Belzebu, Mamon, Asmodeu, Belfegor,
   Carcereiro, CavaleiroGuerra, CavaleiroConquista, CavaleiroFome, Cobrador,
-  Pretendente, CavaleiroMorte, Arauto, SerpenteAntiga, SerpenteFinal,
+  Pretendente, CavaleiroMorte, Arauto, SerpenteAntiga, SerpenteFinal, Augure,
 } from './enemies.js';
 import { initAudio, updateMusic, setMood, toggleMute, sfx } from './audio.js';
 import { Npc } from './npc.js';
@@ -20,7 +20,7 @@ import { Fx } from './fx.js';
 import { MIRACLES } from './miracles.js';
 import {
   renderHud, renderDeath, renderVictory,
-  renderLocation, renderDialogue, renderMiracles, renderBossBar,
+  renderLocation, renderMiracles, renderBossBar,
 } from './hud.js';
 import { renderInventory } from './inventory.js';
 import { Shop, VENDORS, renderShop } from './economy.js';
@@ -30,6 +30,10 @@ import { GroundItem } from './items.js';
 import { RoadsScreen, renderRoads, nodeForMap } from './roads.js';
 import { Angel } from './angel.js';
 import { serializeWorld, applyPlayer, saveGame, loadSave } from './save.js';
+import { Dialogue, renderDialogueBox } from './dialogue.js';
+import { QuestTracker, renderQuestNotice, renderJournal } from './quests.js';
+import { RoomPuzzle } from './puzzles.js';
+import { augureScene, dragonTamedScene } from './silena.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -89,11 +93,13 @@ function buildProps(map, def) {
 // mapas e NPCs são construídos uma única vez e reaproveitados
 const gameMaps = {};
 const mapNpcs = {};
+const roomPuzzles = {};
 
 function getMap(id) {
   if (!gameMaps[id]) {
     gameMaps[id] = new GameMap(MAP_DEFS[id]);
     mapNpcs[id] = (MAP_DEFS[id].npcs || []).map((d) => new Npc(d));
+    if (MAP_DEFS[id].puzzle) roomPuzzles[id] = new RoomPuzzle(id, gameMaps[id], MAP_DEFS[id].puzzle);
   }
   return gameMaps[id];
 }
@@ -106,7 +112,7 @@ const ENEMY_TYPES = {
   carcereiro: Carcereiro, guerra: CavaleiroGuerra, conquista: CavaleiroConquista,
   fome: CavaleiroFome, cobrador: Cobrador, pretendente: Pretendente,
   morte: CavaleiroMorte, arauto: Arauto, serpente: SerpenteAntiga,
-  serpente_final: SerpenteFinal,
+  serpente_final: SerpenteFinal, augure: Augure,
 };
 
 // os Quatro Cavaleiros emboscam a primeira viagem a cada destino (GDD §2.6):
@@ -178,6 +184,8 @@ const world = {
   endingT: 0, // contagem para o epílogo, armada pela queda da Serpente (D2)
   flags: {},
   mapStates: {},
+  puzzle: null,          // quebra-cabeça da sala atual (puzzles.js)
+  pendingDialogue: null, // cena disparada pelo mundo (chefe vencido etc.)
 };
 // o Anjo da Guarda acompanha Jorge quando concedido (flags.anjo)
 const angel = new Angel();
@@ -186,6 +194,16 @@ const angel = new Angel();
 window.world = world;
 window.angel = angel;
 window.enterMap = (id, tx, ty) => enterMap(id, tx, ty);
+window.MAP_DEFS = MAP_DEFS;
+window.talkTo = (id) => {
+  const npc = world.npcs.find((n) => n.id === id && n.visible(world.flags));
+  if (!npc) return null;
+  startDialogue(npc);
+  return dlg;
+};
+window.getDialogue = () => dlg;
+window.getShop = () => shop;
+window.closeOverlays = () => { dlg = null; shop = null; journalOpen = false; invOpen = false; roads = null; };
 
 // acha o tile livre mais próximo (spawn nunca dentro de parede/água)
 function findFree(map, tx, ty) {
@@ -215,6 +233,10 @@ function enterMap(id, tx, ty) {
   world.map = map;
   world.portals = def.portals || [];
   world.npcs = mapNpcs[id];
+  for (const n of world.npcs) n.place(world.flags);
+  world.puzzle = roomPuzzles[id] || null;
+  world.puzzle?.restore(world.flags);
+  def.onEnter?.(world, map);
   world.props = buildProps(map, def);
   world.altars = (def.altars || []).map(([ax, ay]) => {
     const [fx0, fy0] = findFree(map, ax, ay);
@@ -319,6 +341,7 @@ function fullReset(data) {
   enterMap('capadocia', 13, 20);
   deathTime = 0;
   invOpen = false;
+  journalOpen = false;
   dlg = null;
   shop = null;
   roads = null;
@@ -331,6 +354,9 @@ let invOpen = false;
 let invSel = 0;
 let dlg = null;
 let shop = null;
+let journalOpen = false;
+let journalSel = 0;
+const quests = new QuestTracker();
 let roads = null;
 let locName = '';
 let locTime = 0;
@@ -357,19 +383,19 @@ function tryInteract() {
 
   // conversar (ou negociar) com quem estiver perto
   for (const npc of world.npcs) {
-    if (npc.isNear(p)) {
-      if (npc.vendor && VENDORS[npc.vendor]) {
+    if (npc.visible(world.flags) && npc.isNear(p)) {
+      // mercadores sem roteiro próprio abrem a loja direto
+      if (npc.vendor && VENDORS[npc.vendor] && !npc.def.talk) {
         shop = new Shop(VENDORS[npc.vendor]);
         return;
       }
-      dlg = {
-        name: npc.name, lines: npc.getLines(world), idx: 0, grant: npc.grant,
-        grantFlag: npc.grantFlag, forge: npc.forge, consecrate: npc.consecrate,
-        portrait: npc.sprite, ghost: npc.ghost, reveal: 0,
-      };
+      startDialogue(npc);
       return;
     }
   }
+
+  // alavancas, braseiros e a cruz de recomeçar a sala
+  if (world.puzzle?.interact(world)) return;
 
   // orar num altar
   for (const a of world.altars) {
@@ -400,8 +426,101 @@ function tryInteract() {
   }
 }
 
+// abre a conversa com um NPC pelo motor de diálogo
+function startDialogue(npc) {
+  dlg = new Dialogue(npc, npc.getScript(world), world);
+  if (dlg.done) finishDialogue(dlg);
+}
+
+// cenas que o mundo dispara (o áugure vencido, o dragão domado)
+const SCENES = { augure: augureScene, dragaoDomado: dragonTamedScene };
+function startScene(pd) {
+  dlg = new Dialogue(null, SCENES[pd.scene](world.flags), world, {
+    name: pd.name, portrait: pd.sprite ? undefined : null,
+  });
+  if (pd.sprite) dlg.basePortrait = npcSpriteFrame(pd.sprite);
+  if (dlg.done) finishDialogue(dlg);
+}
+
+function npcSpriteFrame(name) {
+  return new Npc({ tx: 0, ty: 0, name: '', sprite: name }).sprite;
+}
+
+// fim da conversa: milagres, dons, forja, consagração e lojas
+function finishDialogue(d) {
+  const player = world.player;
+  dlg = null;
+  if (d.openShop && VENDORS[d.openShop]) shop = new Shop(VENDORS[d.openShop]);
+  // relíquias e espíritos concedem seu milagre ao fim da conversa
+  if (d.grant && !world.flags.milagres?.[d.grant]) {
+    world.flags.milagres = world.flags.milagres || {};
+    world.flags.milagres[d.grant] = true;
+    const m = MIRACLES[d.grant];
+    world.fx.text(player.x, player.y - 66, `✝ ${m.name} (${m.key})`, '#a8c8f8');
+    world.fx.burst(player.x, player.y - 20, '#a8c8f8', 20, 200);
+    // cada bênção traz a relíquia física do santo: um fragmento de Ascalon
+    const fragId = MIRACLE_FRAGMENT[d.grant];
+    if (fragId && grantFragment(world, fragId)) {
+      const f = FRAGMENTS.find((x) => x.id === fragId);
+      world.fx.text(player.x, player.y - 90, `✦ Fragmento de Ascalon: ${f.relic}`, '#f0d060');
+    }
+    // ... e o instrumento do santo (posse derivada do próprio milagre)
+    const inst = MIRACLE_INSTRUMENT[d.grant];
+    if (inst) {
+      world.fx.text(player.x, player.y - 114, `⚒ Instrumento: ${inst.name}`, '#c8a060');
+    }
+  }
+  // dons que não são milagres (o Anjo da Guarda de São Miguel, etc.)
+  if (d.grantFlag && !world.flags[d.grantFlag]) {
+    world.flags[d.grantFlag] = true;
+    if (d.grantFlag === 'anjo') {
+      world.fx.text(player.x, player.y - 66, '✝ Anjo da Guarda!', '#b8d8f8');
+      world.fx.burst(player.x, player.y - 40, '#d8e8ff', 24, 220);
+    }
+    // o banquete do Ermo se desfaz em possessos e escancara o poço
+    if (d.grantFlag === 'miragemRompida') {
+      world.map.openGates();
+      world.fx.addShake(7);
+      world.fx.text(player.x, player.y - 66, 'A miragem se desfaz! O poço da Gula se escancara...', '#e88060');
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2 + 0.5;
+        const m = new Possesso(0, 0);
+        m.x = player.x + Math.cos(a) * 90;
+        m.y = player.y + Math.sin(a) * 90;
+        world.enemies.push(m);
+        world.total += 1;
+        world.fx.burst(m.x, m.y - 10, '#8ab040', 12, 160);
+      }
+    }
+  }
+  // a forja de Ascalon: sete fragmentos + o mosteiro desperto (C6)
+  if (d.forge && !player.spear.forged
+      && world.flags.farois?.['nursia:0'] && hasAllFragments(world.flags)) {
+    player.spear.forge();
+    world.flags.ascalonForjada = true;
+    sfx('level');
+    world.fx.addShake(8);
+    world.fx.burst(player.x, player.cy, '#f0c040', 40, 300);
+    world.fx.burst(player.x, player.cy, '#fff4c8', 24, 220);
+    world.fx.whiteFlash = Math.max(world.fx.whiteFlash, 0.3);
+    world.fx.text(player.x, player.y - 96, '⚔ ASCALON, A LANÇA DOS SETE MÁRTIRES!', '#f8d860');
+  }
+  // a consagração no fogo do próprio Abismo (D1, GDD §2.3)
+  if (d.consecrate && player.spear.forged && !player.spear.consecrated) {
+    player.spear.consecrate();
+    world.flags.ascalonConsagrada = true;
+    sfx('level');
+    world.fx.addShake(8);
+    world.fx.burst(player.x, player.cy, '#f08030', 40, 300);
+    world.fx.burst(player.x, player.cy, '#fff4c8', 24, 220);
+    world.fx.whiteFlash = Math.max(world.fx.whiteFlash, 0.3);
+    world.fx.text(player.x, player.y - 96, '⚔ ASCALON CONSAGRADA — o fogo do Abismo, contra o Abismo!', '#fff4c4');
+  }
+}
+
 // recua o cavaleiro um passo para dentro do mapa, na direção oposta à saída
 function portalPushback(portal, p) {
+  if (portal.door) { p.y += TILE_PX * 0.8; return; }
   const side = portal.h >= portal.w
     ? (portal.x <= world.map.w - (portal.x + portal.w) ? -1 : 1)
     : 0;
@@ -448,9 +567,12 @@ function renderMap(cam) {
 
   for (let ty = y0; ty <= y1; ty++) {
     for (let tx = x0; tx <= x1; tx++) {
+      // interiores: fora das paredes é só escuridão
+      if (map.interior && (tx < 0 || ty < 0 || tx >= map.w || ty >= map.h)) continue;
       let type = map.get(tx, ty);
-      // cenografia e casas mostram o piso do mapa por baixo
-      if (PROP_TILES[type] !== undefined || type === T.ROOF || type === T.WALL || type === T.DOOR) {
+      // cenografia, móveis e casas mostram o piso do mapa por baixo
+      if (PROP_TILES[type] !== undefined || type === T.ROOF || type === T.WALL || type === T.DOOR
+          || type === T.FURN) {
         type = map.base;
       }
       const frames = tiles[type];
@@ -658,6 +780,29 @@ function renderPortals(cam) {
     const cx = rx + rw / 2;
     const cy = ry + rh / 2;
 
+    // portas de casa: só um brilho quente na soleira e o nome quando perto
+    if (portal.door) {
+      const g = ctx.createLinearGradient(0, ry, 0, ry + rh);
+      g.addColorStop(0, 'rgba(248, 216, 140, 0)');
+      g.addColorStop(1, `rgba(248, 216, 140, ${0.18 + 0.06 * Math.sin(elapsed * 3)})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(rx + 4, ry, rw - 8, rh);
+      const wx = (portal.x + portal.w / 2) * TILE_PX, wy = (portal.y + portal.h / 2) * TILE_PX;
+      if (p.alive && Math.hypot(p.x - wx, p.y - wy) < 110) {
+        const name = MAP_DEFS[portal.to]?.name || 'Porta';
+        ctx.font = 'bold 12px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = 'rgba(10, 6, 2, 0.9)';
+        ctx.lineWidth = 3;
+        const label = portal.locked?.(world.flags) ? `${name} (trancada)` : name;
+        const ly = portal.y === 0 || ry < 30 ? cy + rh : cy - rh * 0.9;
+        ctx.strokeText(label, cx, ly);
+        ctx.fillStyle = '#f0e0b0';
+        ctx.fillText(label, cx, ly);
+      }
+      continue;
+    }
+
     // direção da saída pelo FORMATO do portal: faixa vertical (mais alta que
     // larga) é uma porta lateral (◄►); faixa horizontal, uma porta cima/baixo (▲▼).
     // O sentido é dado pela borda do mapa que aquele eixo encosta.
@@ -734,6 +879,7 @@ function renderPortalCompass(cam) {
   const padX = 34, padTop = 88, padBottom = 34;
   const pulse = 0.7 + 0.2 * Math.sin(elapsed * 4);
   for (const portal of world.portals) {
+    if (portal.door) continue; // portas de casa não entram na bússola
     const sx = (portal.x + portal.w / 2) * TILE_PX - cam.x;
     const sy = (portal.y + portal.h / 2) * TILE_PX - cam.y;
     // se o portal aparece na tela, o marcador no chão já basta
@@ -920,7 +1066,7 @@ function renderTitleScreen() {
   ctx.fillStyle = '#9a8a62';
   ctx.font = '13px Georgia, serif';
   ctx.fillText('WASD mover · J espada · K lança · ESPAÇO esquiva · L fúria · 1-7 milagres', VIEW_W / 2, 400);
-  ctx.fillText('E falar/orar · Q poção · R corda · I bolsa · M silenciar', VIEW_W / 2, 422);
+  ctx.fillText('E falar/orar · Q poção · R instrumento · I bolsa · N diário · M silenciar', VIEW_W / 2, 422);
   ctx.restore();
 }
 
@@ -977,85 +1123,14 @@ function frame(now) {
 
   // --- update ---
   if (dlg) {
-    // máquina de escrever: a fala se revela; E completa a linha ou avança a página
-    const full = dlg.lines[dlg.idx];
-    dlg.reveal = Math.min(full.length, dlg.reveal + dt * 48);
-    if (input.wasPressed('interact') || input.wasPressed('attack')) {
-      if (dlg.reveal < full.length) {
-        dlg.reveal = full.length; // primeira pressão: revela a fala inteira
-      } else {
-        dlg.idx++;
-        dlg.reveal = 0;
-        if (dlg.idx >= dlg.lines.length) {
-          // relíquias e espíritos concedem seu milagre ao fim da conversa
-          if (dlg.grant && !world.flags.milagres?.[dlg.grant]) {
-            world.flags.milagres = world.flags.milagres || {};
-            world.flags.milagres[dlg.grant] = true;
-            const m = MIRACLES[dlg.grant];
-            world.fx.text(player.x, player.y - 66, `✝ ${m.name} (${m.key})`, '#a8c8f8');
-            world.fx.burst(player.x, player.y - 20, '#a8c8f8', 20, 200);
-            // cada bênção traz a relíquia física do santo: um fragmento de Ascalon
-            const fragId = MIRACLE_FRAGMENT[dlg.grant];
-            if (fragId && grantFragment(world, fragId)) {
-              const f = FRAGMENTS.find((x) => x.id === fragId);
-              world.fx.text(player.x, player.y - 90, `✦ Fragmento de Ascalon: ${f.relic}`, '#f0d060');
-            }
-            // ... e o instrumento do santo (posse derivada do próprio milagre)
-            const inst = MIRACLE_INSTRUMENT[dlg.grant];
-            if (inst) {
-              world.fx.text(player.x, player.y - 114, `⚒ Instrumento: ${inst.name}`, '#c8a060');
-            }
-          }
-          // dons que não são milagres (o Anjo da Guarda de São Miguel, etc.)
-          if (dlg.grantFlag && !world.flags[dlg.grantFlag]) {
-            world.flags[dlg.grantFlag] = true;
-            if (dlg.grantFlag === 'anjo') {
-              world.fx.text(player.x, player.y - 66, '✝ Anjo da Guarda!', '#b8d8f8');
-              world.fx.burst(player.x, player.y - 40, '#d8e8ff', 24, 220);
-            }
-            // o banquete do Ermo se desfaz em possessos e escancara o poço
-            if (dlg.grantFlag === 'miragemRompida') {
-              world.map.openGates();
-              world.fx.addShake(7);
-              world.fx.text(player.x, player.y - 66, 'A miragem se desfaz! O poço da Gula se escancara...', '#e88060');
-              for (let i = 0; i < 3; i++) {
-                const a = (i / 3) * Math.PI * 2 + 0.5;
-                const m = new Possesso(0, 0);
-                m.x = player.x + Math.cos(a) * 90;
-                m.y = player.y + Math.sin(a) * 90;
-                world.enemies.push(m);
-                world.total += 1;
-                world.fx.burst(m.x, m.y - 10, '#8ab040', 12, 160);
-              }
-            }
-          }
-          // a forja de Ascalon: sete fragmentos + o mosteiro desperto (C6)
-          if (dlg.forge && !player.spear.forged
-              && world.flags.farois?.['nursia:0'] && hasAllFragments(world.flags)) {
-            player.spear.forge();
-            world.flags.ascalonForjada = true;
-            sfx('level');
-            world.fx.addShake(8);
-            world.fx.burst(player.x, player.cy, '#f0c040', 40, 300);
-            world.fx.burst(player.x, player.cy, '#fff4c8', 24, 220);
-            world.fx.whiteFlash = Math.max(world.fx.whiteFlash, 0.3);
-            world.fx.text(player.x, player.y - 96, '⚔ ASCALON, A LANÇA DOS SETE MÁRTIRES!', '#f8d860');
-          }
-          // a consagração no fogo do próprio Abismo (D1, GDD §2.3)
-          if (dlg.consecrate && player.spear.forged && !player.spear.consecrated) {
-            player.spear.consecrate();
-            world.flags.ascalonConsagrada = true;
-            sfx('level');
-            world.fx.addShake(8);
-            world.fx.burst(player.x, player.cy, '#f08030', 40, 300);
-            world.fx.burst(player.x, player.cy, '#fff4c8', 24, 220);
-            world.fx.whiteFlash = Math.max(world.fx.whiteFlash, 0.3);
-            world.fx.text(player.x, player.y - 96, '⚔ ASCALON CONSAGRADA — o fogo do Abismo, contra o Abismo!', '#fff4c4');
-          }
-          dlg = null;
-        }
-      }
-    }
+    // falas com máquina de escrever, respostas de Jorge e escolhas (dialogue.js)
+    dlg.update(dt, input);
+    if (dlg.done) finishDialogue(dlg);
+  } else if (journalOpen) {
+    // o diário: o mundo congela enquanto Jorge lê
+    if (input.wasPressed('journal') || input.wasPressed('inventory')) journalOpen = false;
+    if (input.wasPressed('up')) journalSel = Math.max(0, journalSel - 1);
+    if (input.wasPressed('down')) journalSel++;
   } else if (trans) {
     // transição de mapa: o jogo congela enquanto escurece e clareia;
     // a troca acontece no ponto mais escuro, então o corte não aparece
@@ -1113,7 +1188,12 @@ function frame(now) {
       invOpen = true;
       invSel = 0;
     }
+    if (input.wasPressed('journal') && player.alive) {
+      journalOpen = true;
+      journalSel = 0;
+    }
     player.update(dt, world);
+    world.puzzle?.update(dt, world);
     if (player.alive && player.state === 'normal' && input.wasPressed('interact')) tryInteract();
     if (input.wasPressed('potion')) player.usePotion(world);
     angel.update(dt, world);
@@ -1126,6 +1206,12 @@ function frame(now) {
     world.groundItems = world.groundItems.filter((g) => !g.dead);
     world.fx.update(dt);
     if (player.alive) checkPortals();
+    // uma cena pendente (chefe vencido, besta domada) abre assim que possível
+    if (world.pendingDialogue && !trans && player.alive) {
+      const pd = world.pendingDialogue;
+      world.pendingDialogue = null;
+      startScene(pd);
+    }
     camera.follow(player.x, player.y, dt, world.map);
 
     // a vitória final abre caminho para o epílogo (armada em SerpenteFinal)
@@ -1147,7 +1233,8 @@ function frame(now) {
   }
 
   // --- render ---
-  const shake = invOpen || dlg || shop || roads ? 0 : world.fx.shake;
+  quests.update(dt, world);
+  const shake = invOpen || dlg || shop || roads || journalOpen ? 0 : world.fx.shake;
   const cam = {
     x: camera.x + (Math.random() - 0.5) * shake,
     y: camera.y + (Math.random() - 0.5) * shake,
@@ -1160,10 +1247,14 @@ function frame(now) {
   renderAnchors(cam);
   renderBeacons(cam);
   renderMirages(cam);
+  world.puzzle?.render(ctx, cam, world, elapsed);
   for (const g of world.groundItems) g.render(ctx, cam);
 
   // entidades e cenografia ordenadas por Y (quem está mais ao sul desenha por cima)
-  const entities = [...world.enemies.filter((e) => e.alive), ...world.npcs, ...world.props, world.player];
+  const entities = [
+    ...world.enemies.filter((e) => e.alive), ...world.npcs.filter((n) => n.visible(world.flags)),
+    ...world.props, world.player,
+  ];
   entities.sort((a, b) => a.y - b.y);
   for (const e of entities) {
     if (e instanceof Npc) e.render(ctx, cam, world, elapsed);
@@ -1204,7 +1295,12 @@ function frame(now) {
   if (invOpen) renderInventory(ctx, world.player, invSel, world.flags);
   if (shop) renderShop(ctx, shop, world.player);
   if (roads) renderRoads(ctx, roads, world.flags, elapsed);
-  if (dlg) renderDialogue(ctx, dlg);
+  if (journalOpen) {
+    const n = renderJournal(ctx, world.flags, journalSel);
+    journalSel = Math.min(journalSel, Math.max(0, n - 1));
+  }
+  if (!dlg && !shop && !invOpen && !journalOpen) renderQuestNotice(ctx, quests);
+  if (dlg) renderDialogueBox(ctx, dlg);
 
   // fade da transição de mapa, por cima de tudo (escurece → troca → clareia)
   if (trans) {

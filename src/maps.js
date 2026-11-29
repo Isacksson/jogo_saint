@@ -2,8 +2,11 @@
 // Cada definição traz geração, inimigos, altares, NPCs e portais.
 
 import { T } from './constants.js';
+
+const J = (t) => ({ who: 'Jorge', t });
 import { rng } from './map.js';
 import { FRAGMENT_TOTAL, fragmentCount } from './fragments.js';
+import { SILENA, SILENA_INTERIORS, CAPADOCIA_EXTRA_NPCS, PANTANO_EXTRA_NPCS } from './silena.js';
 
 // Fábrica das Fossas: monta a estrutura comum a todas (antecâmara, arena, alcova
 // selada com portões, escada de descida, altar, portais e o espírito do santo) e
@@ -147,125 +150,9 @@ export const MAP_DEFS = {
     ],
   },
 
-  // ---------- a cidade sob o terror do Dragão ----------
-  silena: {
-    name: 'Silena, a Cidade do Dragão',
-    w: 44, h: 30,
-    mood: 'peace',
-    generate(m) {
-      const rand = rng(313);
-      m.border(2, T.TREE);
-
-      // estradas: oeste-leste (da Capadócia à encruzilhada do Império) e descida ao pântano
-      for (let x = 0; x < m.w; x++) {
-        m.set(x, 15, T.PATH);
-        m.set(x, 16, T.PATH);
-      }
-      for (let y = 16; y < m.h; y++) {
-        m.set(22, y, T.PATH);
-        m.set(23, y, T.PATH);
-      }
-
-      // casas de Silena (4x3, carimbadas com a arte do pack)
-      for (const [hx, hy] of [[6, 6], [15, 5], [28, 6], [8, 20], [30, 20], [37, 10]]) {
-        m.fillRect(hx, hy, 4, 3, T.ROOF);
-      }
-
-      // praça central calçada
-      m.fillRect(19, 11, 9, 4, T.PATH);
-      m.set(20, 12, T.ROCK); // o poço da praça
-
-      m.scatter(rand, T.FLOWER, 24);
-      m.scatter(rand, T.TREE, 8);
-    },
-    stamps: [
-      ['houseThatch', 6, 6], ['houseCream', 15, 5], ['houseThatch', 28, 6],
-      ['houseCream', 8, 20], ['houseThatch', 30, 20], ['houseCream', 37, 10],
-    ],
-    spawns: [], // cidade segura
-    altars: [[26, 12]],
-    npcs: [
-      {
-        tx: 25, ty: 17, name: 'Princesa Sabra',
-        sprite: 'sabra',
-        lines: (flags) => flags.serpenteDerrotada
-          ? [
-            'Voltaste. E as Portas... fecharam-se. Eu senti a terra suspirar de alívio.',
-            'Silena inteira pede o batismo, cavaleiro. O rio vai ficar pequeno para tanta gente.',
-            '(Ela sorri, entre lágrimas.) E tu vais mesmo... para Nicomédia. Vai. Que as rosas floresçam onde teu sangue cair, Jorge.',
-          ]
-          : flags.ascalonForjada
-          ? [
-            'Ascalon... Vejo-a brilhar daqui, cavaleiro. Os sete mártires numa só haste.',
-            'O poço da praça. As mães ouvem sussurros subindo dele à noite — as Portas esperam por ti, lá embaixo.',
-            'Silena inteira reza por ti. Vai... e volta.',
-          ]
-          : flags.dragaoDerrotado
-          ? [
-            'O Dragão... tombou? Silena está livre do tributo!',
-            'Que as rosas floresçam onde teu sangue caiu, cavaleiro. Mas eu sinto... isto ainda não é o fim. As Portas continuam abertas lá embaixo.',
-            'Os batedores dizem que a estrada a LESTE reabriu. Procura Forte Sebaste, a guarnição de São Sebastião — tua peregrinação começa por lá.',
-          ]
-          : flags.catacumbasAbertas
-            ? [
-              'As catacumbas estão abertas... Os mártires te esperam, cavaleiro.',
-              'E mais uma coisa: os batedores viram a besta pousar no covil, a LESTE do pântano. Quando estiveres pronto — e armado dos milagres — vai até lá.',
-            ]
-            : flags.temChave
-            ? ['A chave! Deus seja louvado. Desce ao fundo do pântano: o portão das catacumbas cederá a ela.']
-            : [
-              'Cavaleiro... eu sou Sabra. Meu nome foi sorteado: sou o próximo tributo do Dragão.',
-              'Mas ainda há esperança. Sob a cidade dormem as catacumbas dos mártires — e nelas, poder para ferir a besta.',
-              'Os imundos roubaram a chave do portão. O chefe deles se esconde no pântano, ao sul. Traga-a de volta!',
-            ],
-      },
-      {
-        tx: 27, ty: 13, name: 'Padre Anastácio',
-        sprite: 'anastacio',
-        lines: () => [
-          'Ora nos altares, filho — a oração cura o corpo e guarda a jornada.',
-          'E não desperdices tua Fúria: ela é dom do Alto para a hora mais escura.',
-        ],
-      },
-      {
-        tx: 17, ty: 14, name: 'Mira, a tecelã',
-        sprite: 'mira',
-        lines: () => ['O Dragão exige um tributo a cada lua cheia... Ontem levaram o filho do ferreiro. Ninguém mais dorme em Silena.'],
-      },
-      {
-        tx: 21, ty: 13, name: 'Prisca, a mercadora',
-        sprite: 'mira', vendor: 'prisca',
-        lines: () => ['Denários falam mais alto que orações por aqui.'],
-      },
-      {
-        tx: 34, ty: 15, name: 'Rufo, o ferreiro',
-        sprite: 'teodoro', vendor: 'rufo',
-        lines: () => ['Traz denários e essa lança sai da minha forja mais mortal.'],
-      },
-      {
-        tx: 30, ty: 17, name: 'Ancião Teodoro',
-        sprite: 'teodoro',
-        lines: () => [
-          'O hálito da besta envenenou o pântano ao sul. Nem os corvos voam por lá.',
-          'Dizem que o veneno queima até a alma... Leva poções, moço.',
-        ],
-      },
-    ],
-    portals: [
-      // Via oeste: Capadócia (alargada para melhor visibilidade)
-      { x: 0, y: 13, w: 2, h: 4, to: 'capadocia', tx: 45, ty: 18 },
-      // Via sul: Pântano (mantido)
-      { x: 21, y: 29, w: 4, h: 1, to: 'pantano', tx: 22, ty: 3 },
-      // Hub central: Estradas do Império (reposicionado do canto para o centro-leste)
-      { x: 40, y: 14, w: 3, h: 4, roads: true },
-      // Poço da praça: a descida às Portas do Abismo (Ato III, D1)
-      {
-        x: 20, y: 13, w: 2, h: 1, to: 'portas_abismo', tx: 17, ty: 3,
-        locked: (f) => !f.ascalonForjada,
-        lockedMsg: 'Do poço sobe um sussurro antigo. O que dorme lá embaixo só teme uma lança que ainda não foi forjada.',
-      },
-    ],
-  },
+  // ---------- a cidade sob o terror do Dragão (Fase 1: silena.js) ----------
+  silena: SILENA,
+  ...SILENA_INTERIORS,
 
   // ---------- o pântano envenenado ----------
   pantano: {
@@ -321,9 +208,9 @@ export const MAP_DEFS = {
       ['imundo', 27, 21], ['chefe', 23, 24],
     ],
     altars: [[7, 5]],
-    npcs: [],
+    npcs: [...PANTANO_EXTRA_NPCS],
     portals: [
-      { x: 21, y: 0, w: 4, h: 1, to: 'silena', tx: 22, ty: 27 },
+      { x: 21, y: 0, w: 4, h: 1, to: 'silena', tx: 22, ty: 39 },
       { x: 22, y: 31, w: 2, h: 1, to: 'catacumbas', tx: 17, ty: 3 },
       { x: 43, y: 15, w: 1, h: 4, to: 'covil', tx: 4, ty: 12 },
     ],
@@ -387,8 +274,15 @@ export const MAP_DEFS = {
       m.fillRect(14, 12, 2, 2, T.STONE);
       m.fillRect(24, 10, 8, 7, T.STONE);
       m.fillRect(20, 12, 4, 2, T.STONE);
-      // corredor para o santuário
+      // corredor para o santuário (lacrado pelos braseiros: ver puzzle)
       m.fillRect(17, 16, 2, 6, T.STONE);
+      // Fase 1: a alcova do ossário oeste, atrás de uma laje movida por placas
+      m.fillRect(7, 7, 3, 2, T.STONE);
+      m.set(8, 9, T.STONE);
+      m.set(10, 11, T.CWALL); // pilares da sala oeste
+      m.set(8, 13, T.CWALL);
+      // o esconderijo de Quinto: um ossário atrás de uma parede falsa a leste
+      m.fillRect(33, 11, 2, 5, T.STONE);
       // santuário dos mártires
       m.fillRect(10, 22, 16, 6, T.STONE);
       // a escada que desce à Primeira Fossa
@@ -409,7 +303,64 @@ export const MAP_DEFS = {
       ['imundo', 14, 25], ['imundo', 21, 25], ['serpe', 18, 26],
     ],
     altars: [[12, 23]],
+    treasures: [
+      { tx: 8, ty: 7, item: { kind: 'equip', slot: 'escudo', rarity: 2, name: 'Escudo dos Mártires', value: 4 } },
+    ],
+    // a parede falsa do ossário: só a chama do Círio de Bárbara a revela
+    mirages: [{
+      tx: 31, ty: 13, tiles: [[32, 13]], to: T.STONE, inst: 'cirio', label: 'Círio',
+      hint: 'Uma fresta fina na parede deixa passar ar frio. Faltaria uma luz forte para ver o que há atrás.',
+      msg: 'A chama do Círio revela uma passagem estreita entre os ossos!',
+    }],
+    puzzle: {
+      floor: T.STONE,
+      // os quatro viventes de Ap 4,7, fora de ordem pela sala de entrada
+      braziers: [
+        { tx: 15, ty: 4, id: 'aguia', sym: 'águia' },
+        { tx: 20, ty: 4, id: 'leao', sym: 'leão' },
+        { tx: 15, ty: 6, id: 'homem', sym: 'homem' },
+        { tx: 20, ty: 6, id: 'novilho', sym: 'novilho' },
+      ],
+      order: ['leao', 'novilho', 'homem', 'aguia'],
+      wrongMsg: 'Um sopro frio sobe do corredor e apaga todas as chamas.',
+      blocks: [[7, 12], [10, 13]],
+      plates: [{ tx: 6, ty: 15, id: 'a', heavy: true }, { tx: 12, ty: 11, id: 'b', heavy: true }],
+      reset: [13, 16],
+      doors: [
+        {
+          key: 'santuario', tiles: [[17, 17], [18, 17]],
+          open: (st) => st.lit.length === 4,
+          preopen: (f) => !!f.milagres?.raio,
+          msg: 'Os quatro viventes ardem. A laje do santuário desliza para dentro da parede.',
+        },
+        {
+          key: 'ossario', tiles: [[8, 9]],
+          open: (st) => st.plates.a && st.plates.b,
+          msg: 'As duas placas afundam. A laje da alcova sobe com um gemido de pedra.',
+        },
+      ],
+    },
     npcs: [
+      {
+        id: 'afresco', tx: 18, ty: 7, name: 'Afresco dos quatro viventes', kind: 'object', object: 'grave',
+        talk: () => [
+          'Um afresco descascado: quatro figuras em volta de um trono. Embaixo, letras gregas meio apagadas.',
+          '"O primeiro vivente é semelhante a um leão, o segundo a um novilho, o terceiro tem rosto de homem, o quarto é semelhante a uma águia que voa."',
+          J('O livro do Apocalipse. Quatro braseiros nesta sala, quatro viventes no muro. A ordem deve importar.'),
+        ],
+      },
+      {
+        id: 'quinto', tx: 34, ty: 13, name: 'Quinto, o filho do ferreiro', sprite: 'jorge:40:12',
+        when: (f) => !f.quintoAchado,
+        talk: () => [
+          '(Um menino magro se encolhe entre os ossos, com um toco de vela apagada na mão.) Não me mata! Eu não sou imundo!',
+          J('Calma. Eu sou Jorge. Tua mãe me mandou. Tu és Quinto?'),
+          'Eu entrei por uma fresta para fugir dos imundos e depois a fresta sumiu. A vela acabou no segundo dia. Eu comi... é melhor não contar o que eu comi.',
+          J('Segue a parede da direita até a escada e sobe sem parar. Os imundos desta sala já não te seguem.'),
+          'Tu juras? (ele já está correndo) Diz à minha mãe que eu não chorei! Só um pouco!',
+          { set: { quintoAchado: true, qQuinto: true } },
+        ],
+      },
       {
         tx: 18, ty: 24, name: 'Relíquia de Santa Bárbara',
         relic: true,
@@ -1693,3 +1644,6 @@ export const MAP_DEFS = {
     ],
   },
 };
+
+// moradores de Silena que as escolhas da Fase 1 mandam para a Capadócia
+MAP_DEFS.capadocia.npcs.push(...CAPADOCIA_EXTRA_NPCS);

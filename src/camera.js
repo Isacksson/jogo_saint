@@ -22,7 +22,8 @@ export class Camera {
     }
     const maxX = map.w * TILE_PX - VIEW_W;
     const maxY = map.h * TILE_PX - VIEW_H;
-    this.x = Math.max(0, Math.min(maxX, this.x));
-    this.y = Math.max(0, Math.min(maxY, this.y));
+    // salas menores que a tela (interiores) ficam centradas
+    this.x = maxX < 0 ? maxX / 2 : Math.max(0, Math.min(maxX, this.x));
+    this.y = maxY < 0 ? maxY / 2 : Math.max(0, Math.min(maxY, this.y));
   }
 }
