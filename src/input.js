@@ -21,6 +21,7 @@ const KEYMAP = {
   Digit1: 'mir1', Digit2: 'mir2', Digit3: 'mir3', Digit4: 'mir4', Digit5: 'mir5', Digit6: 'mir6', Digit7: 'mir7',
   KeyM: 'mute',
   KeyN: 'journal',
+  KeyH: 'mount',
 };
 
 window.addEventListener('keydown', (e) => {

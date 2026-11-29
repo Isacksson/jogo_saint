@@ -42,6 +42,8 @@ import { Party, restoreBroken, renderPartyHud, roster } from './party.js';
 import { partyMenu } from './grupo.js';
 import { sonhoMiguelScene } from './prologo.js';
 import { renderIcon } from './icone.js';
+import { PROF_SCENES, avancarRelogio, viajar, renderNoite, renderRelogio, noite, aoArLivre,
+  alternarMontaria, montariaAoEntrar, raioFarol } from './profundidade.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -354,6 +356,8 @@ function enterMap(id, tx, ty) {
   atoIIEnter(world, id);
   // Ato IV: a visão do cárcere, a entrada no templo
   paixaoEnter(world, id);
+  // F8: Alvo fica do lado de fora dos abrigos
+  montariaAoEntrar(world, def);
 
   // a emboscada: um Cavaleiro barra a estrada adiante (GDD §2.6)
   const amb = Object.values(AMBUSHES).find((a) => a.to === id);
@@ -443,6 +447,11 @@ function tryInteract() {
   for (const npc of world.npcs) {
     if (npc.visible(world.flags) && npc.isNear(p)) {
       // mercadores sem roteiro próprio abrem a loja direto
+      // F8: de noite as bancas fecham
+      if (npc.vendor && VENDORS[npc.vendor] && !npc.def.talk && noite(world.flags)) {
+        world.pendingDialogue = { scene: 'lojaFechada', name: npc.name, sprite: npc.def.sprite };
+        return;
+      }
       if (npc.vendor && VENDORS[npc.vendor] && !npc.def.talk) {
         shop = new Shop(VENDORS[npc.vendor], precoEdito(world));
         return;
@@ -515,7 +524,7 @@ function openPartyMenu(force = false) {
 }
 
 // cenas que o mundo dispara (o áugure vencido, o dragão domado)
-const SCENES = { augure: augureScene, dragaoDomado: dragonTamedScene, sonhoMiguel: sonhoMiguelScene, ...ATOII_SCENES, ...PAIXAO_SCENES, ...CAPITULO_SCENES };
+const SCENES = { augure: augureScene, dragaoDomado: dragonTamedScene, sonhoMiguel: sonhoMiguelScene, ...ATOII_SCENES, ...PAIXAO_SCENES, ...CAPITULO_SCENES, ...PROF_SCENES };
 function startScene(pd) {
   dlg = new Dialogue(null, SCENES[pd.scene](world.flags), world, {
     name: pd.name, portrait: pd.sprite ? undefined : null, backdrop: pd.backdrop,
@@ -536,7 +545,8 @@ function npcSpriteFrame(name) {
 function finishDialogue(d) {
   const player = world.player;
   dlg = null;
-  if (d.openShop && VENDORS[d.openShop]) shop = new Shop(VENDORS[d.openShop], precoEdito(world));
+  if (d.openShop && VENDORS[d.openShop] && noite(world.flags)) world.pendingDialogue = { scene: 'lojaFechada', name: d.baseName, sprite: null };
+  else if (d.openShop && VENDORS[d.openShop]) shop = new Shop(VENDORS[d.openShop], precoEdito(world));
   // relíquias e espíritos concedem seu milagre ao fim da conversa
   if (d.grant && !world.flags.milagres?.[d.grant]) {
     world.flags.milagres = world.flags.milagres || {};
@@ -1008,7 +1018,7 @@ function renderDarkness(cam, mode) {
   const y = p.y - cam.y - 12;
   const flicker = 6 * Math.sin(elapsed * 9) + 4 * Math.sin(elapsed * 23);
   const dark = mode === 'hell' ? '20, 5, 4' : '4, 3, 8';
-  const radius = mode === 'hell' ? 300 : 240;
+  const radius = (mode === 'hell' ? 300 : 240) + raioFarol(p);
   const g = ctx.createRadialGradient(x, y, 60, x, y, radius + flicker);
   g.addColorStop(0, `rgba(${dark}, 0)`);
   g.addColorStop(0.55, `rgba(${dark}, 0.4)`);
@@ -1273,6 +1283,7 @@ function frame(now) {
         const amb = dest && AMBUSHES[dest.to];
         if (amb && !world.flags.cavaleiros?.[amb.need]) dest = amb;
         if (dest) {
+          viajar(world);
           trans = { t: 0, to: dest.to, tx: dest.tx, ty: dest.ty, swapped: false };
           roads = null;
         }
@@ -1323,6 +1334,9 @@ function frame(now) {
     // Q com companheiro caído por perto: a poção vai para ele
     if (input.wasPressed('potion') && !world.party.tryPotionRevive(world)) player.usePotion(world);
     angel.update(dt, world);
+    // F8: o relógio do dia e a montaria
+    avancarRelogio(world, dt, MAP_DEFS[world.mapId]);
+    if (input.wasPressed('mount')) alternarMontaria(world, MAP_DEFS[world.mapId]);
     // o torpor da Preguiça congela os possessos; a guarnição da Ira dorme
     const edt = world.rule ? world.rule.enemyDt(dt) : dt;
     for (const e of world.enemies) {
@@ -1419,6 +1433,7 @@ function frame(now) {
 
   const darkMode = MAP_DEFS[world.mapId].dark;
   if (darkMode) renderDarkness(cam, darkMode);
+  else if (aoArLivre(MAP_DEFS[world.mapId], world.mapId)) renderNoite(ctx, cam, world, VIEW_W, VIEW_H);
 
   // o anjo é uma luz: desenhado por cima da escuridão
   angel.render(ctx, cam, world);
@@ -1435,6 +1450,7 @@ function frame(now) {
   }
 
   renderHud(ctx, world.player, world, elapsed);
+  renderRelogio(ctx, world, VIEW_W, VIEW_H, MAP_DEFS[world.mapId]);
   renderPartyHud(ctx, world.party);
   world.rule?.renderHud(ctx, world);
   renderMiracles(ctx, world.player, world, MIRACLES);

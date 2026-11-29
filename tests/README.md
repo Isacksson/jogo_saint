@@ -25,6 +25,9 @@
 - os capítulos opcionais (Fase F7): a cinza, as pegadas e os bolos de Daniel na
   Babilônia, o peixe e a fumaça de Tobias, Rafael e Lucila curada, o dragão do
   Líbano, as cartas e o sepulcro de Lida, as estradas e o diário;
+- os sistemas de profundidade (Fase F8): os sete dons e o golpe da Fúria, as
+  relíquias e o ramo do Anjo, Alvo e a montaria, os pergaminhos, os ícones e o
+  bestiário, as urnas, os dados e as bigas, o relógio, a noite e as bancas;
 
 ## Como rodar
 

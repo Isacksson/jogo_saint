@@ -8,6 +8,8 @@ import { MIRACLES } from './miracles.js';
 import { Spear } from './spear.js';
 import { hasInstrument } from './instruments.js';
 import { sfx } from './audio.js';
+import { danoRecebido, atualizarDons, golpeDoDom, multFuria, bonusFuria, defesaDom, temDom,
+  MONTARIA_VEL, desenharCavalo, feIcones } from './profundidade.js';
 
 const SPRITE_PX = 16 * SCALE;
 
@@ -94,7 +96,7 @@ export class Player {
   }
 
   get dmgMult() {
-    return this.furyTime > 0 ? 2 : 1;
+    return this.furyTime > 0 ? multFuria(this) : 1;
   }
 
   // ---------- progressão e equipamento ----------
@@ -109,11 +111,11 @@ export class Player {
   }
 
   get defense() {
-    return (this.equip.escudo?.value || 0) + (this.shieldT > 0 ? 6 : 0);
+    return (this.equip.escudo?.value || 0) + (this.shieldT > 0 ? 6 : 0) + defesaDom(this);
   }
 
   get furyMult() {
-    return 1 + (this.equip.medalha?.value || 0) / 100;
+    return 1 + (this.equip.medalha?.value || 0) / 100 + bonusFuria(this);
   }
 
   refreshStats() {
@@ -121,7 +123,7 @@ export class Player {
     this.hp = Math.min(this.hp, this.hpMax);
     // a Fé também cresce com o nível (GDD §3.3: Força, Fé, Vigor) — sem isso,
     // os 7 milagres e os drenos do Ato III espremem um poço que nunca aumenta
-    this.faithMax = 100 + (this.level - 1) * 4;
+    this.faithMax = 100 + (this.level - 1) * 4 + (this._feIcones || 0);
     this.faith = Math.min(this.faith, this.faithMax);
   }
 
@@ -216,6 +218,11 @@ export class Player {
       this.kbY *= d;
     }
 
+    // F8: dons do equipamento e a Fé dos ícones guardados
+    atualizarDons(this, dt);
+    const fi = feIcones(world.flags);
+    if (fi !== (this._feIcones || 0)) { this._feIcones = fi; this.refreshStats(); }
+
     // Fúria Sagrada ativa: dano dobrado, regeneração, brasas douradas
     if (this.furyTime > 0) {
       this.furyTime -= dt;
@@ -231,6 +238,7 @@ export class Player {
       world.fx.burst(this.x, this.cy, '#f0c040', 26, 240);
       world.fx.text(this.x, this.y - 62, 'FÚRIA SAGRADA!', '#f8d860');
       world.fx.addShake(6);
+      golpeDoDom(this, world);
     }
 
     switch (this.state) {
@@ -261,12 +269,19 @@ export class Player {
       else this.facing = 'down';
 
       const len = Math.hypot(dx, dy);
-      const step = PLAYER_SPEED * dt;
+      const step = PLAYER_SPEED * (this.montado ? MONTARIA_VEL : 1) * dt;
       this.moveAxis(world.map, (dx / len) * step, 0);
       this.moveAxis(world.map, 0, (dy / len) * step);
       this.animTime += dt;
     } else {
       this.animTime = 0;
+    }
+
+    // a cavalo, o golpe começa com um salto da sela
+    if (this.montado && (input.wasPressed('attack') || input.wasPressed('heavy'))) {
+      this.montado = false;
+      world.flags.montado = false;
+      world.fx.text(this.x, this.y - 58, 'Jorge salta do cavalo!', '#f8f0e0');
     }
 
     // Ato IV: Daciano tirou-lhe as armas; só a oração e os milagres restam
@@ -575,7 +590,8 @@ export class Player {
 
   takeDamage(rawDmg, srcX, srcY, world) {
     if (!this.alive || this.invuln > 0 || this.state === 'dodge') return;
-    const dmg = Math.max(1, rawDmg - this.defense);
+    const dmg = danoRecebido(this, Math.max(1, rawDmg - this.defense), world);
+    if (dmg <= 0) { this.invuln = 0.6; return; }
     this.hp -= dmg;
     // a Balança de Lourenço cobra dos agressores a esmola que negaram
     if (hasInstrument(world.flags, 'balanca')) {
@@ -591,6 +607,7 @@ export class Player {
     const d = Math.hypot(dx, dy) || 1;
     this.kbX = (dx / d) * 260;
     this.kbY = (dy / d) * 260;
+    if (temDom(this, 'cedro')) { this.kbX = 0; this.kbY = 0; }
     world.fx.burst(this.x, this.cy, '#a8281e', 10, 170);
     world.fx.text(this.x, this.y - 58, String(Math.round(dmg)), '#f08060');
     world.fx.addShake(3);
@@ -626,7 +643,8 @@ export class Player {
     const sprite = this.sprites[this.facing][frame];
 
     const sx = Math.round(this.x - camera.x - SPRITE_PX / 2);
-    const sy = Math.round(this.y - camera.y - SPRITE_PX + this.hbH / 2);
+    const sy = Math.round(this.y - camera.y - SPRITE_PX + this.hbH / 2) - (this.montado ? 16 : 0);
+    if (this.montado) desenharCavalo(ctx, this.x - camera.x, this.y - camera.y, this.facing, this.animTime, this.moving);
 
     // sombra
     ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';

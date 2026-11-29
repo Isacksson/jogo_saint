@@ -6,6 +6,7 @@
 // vale o último cujo `when` for verdadeiro. O estágio com `done` encerra.
 
 import { VIEW_W, VIEW_H } from './constants.js';
+import { PROF_QUESTS } from './profundidade.js';
 import { EDITOS, editoNivel, bencaosII, virtudes, demetrioRedencao } from './atoii.js';
 
 export const QUESTS = [
@@ -213,6 +214,7 @@ export const QUESTS = [
         text: 'O sepulcro de Lida está pronto, sem nome. A roseira junto da porta floresceu fora de estação.' },
     ],
   },
+  ...PROF_QUESTS,
   {
     id: 'virtudes', title: 'Virtudes de Jorge',
     stages: [

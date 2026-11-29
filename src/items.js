@@ -4,6 +4,7 @@ import { SCALE } from './constants.js';
 import { makeSprite } from './sprites.js';
 import { images } from './assets.js';
 import { sfx } from './audio.js';
+import { DOM_POR_PECA, DONS, comerReliquia } from './profundidade.js';
 
 export const RARITY = [
   { name: 'Comum', color: '#e8e0d0' },
@@ -142,7 +143,8 @@ const SLOTS = Object.keys(BASES);
 
 export function describeItem(item) {
   const base = BASES[item.slot];
-  return `+${item.value} ${base.unit}`;
+  const dom = item.dom && DONS[item.dom] ? ` · Dom: ${DONS[item.dom].nome}` : '';
+  return `+${item.value} ${base.unit}${dom}`;
 }
 
 function pick(arr) {
@@ -169,6 +171,8 @@ export function rollDrop() {
       rarity,
       name: pick(base.names),
       value: base.values[rarity] + Math.floor(Math.random() * 2),
+      // F8: todo Consagrado sorteado traz o dom da sua peça
+      ...(rarity === 2 ? { dom: DOM_POR_PECA[slot] } : {}),
     };
   }
   return null;
@@ -215,6 +219,9 @@ export class GroundItem {
       p.gold += it.amount;
       world.fx.text(p.x, p.y - 54, `+${it.amount} denários`, '#f0d060');
       this.dead = true;
+    } else if (it.kind === 'reliquia') {
+      comerReliquia(world);
+      this.dead = true;
     } else if (it.kind === 'potion') {
       p.potions++;
       world.fx.text(p.x, p.y - 54, '+1 poção (Q)', '#f08060');
@@ -238,6 +245,17 @@ export class GroundItem {
   render(ctx, cam) {
     // moeda, poção e chave usam a arte do pack; equipamento usa os ícones da UI
     const PACK = { gold: 'coin', potion: 'potion', chave: 'key' };
+    if (this.item.kind === 'reliquia') {
+      // relíquia menor: uma centelha azul-clara, sem arte própria
+      const x = this.x - cam.x, y = this.y - cam.y + Math.sin(this.t * 4) * 3;
+      ctx.save();
+      ctx.fillStyle = 'rgba(216, 232, 255, 0.4)';
+      ctx.beginPath(); ctx.arc(x, y, 10 + Math.sin(this.t * 6) * 2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#eef4ff';
+      ctx.fillRect(x - 1.5, y - 7, 3, 14); ctx.fillRect(x - 5, y - 3, 10, 3);
+      ctx.restore();
+      return;
+    }
     const icon = this.item.kind === 'equip'
       ? buildItemSprites()[this.item.slot]
       : images[PACK[this.item.kind]];

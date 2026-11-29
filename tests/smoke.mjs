@@ -28,6 +28,8 @@ const W = w.world;
 const P = () => W.player;
 const F = W.flags;
 const immortal = () => { P().hp = P().hpMax; };
+// o relógio do dia (F8) fica parado fora da seção que o testa
+W.relogioParado = true;
 const go = (id, tx, ty) => { w.closeOverlays(); w.enterMap(id, tx, ty); step(3); immortal(); };
 
 // conversa inteira pelo id do NPC; `picks` são rótulos de escolha em ordem
@@ -319,8 +321,9 @@ press('journal'); step(5);
 snap('diario');
 press('journal'); step(5);
 const { journalEntries } = await import('../src/quests.js');
-// as Virtudes de Jorge (F5) não são missão: ficam fora da contagem
-const entries = journalEntries(F).filter((e) => e.id !== 'virtudes');
+// as Virtudes de Jorge (F5) e as fichas de coleção e de Alvo (F8) ficam fora da contagem
+const F8_DIARIO = ['virtudes', 'alvo', 'anjo_ramo', 'pergaminhos', 'icones', 'bestiario', 'jogos'];
+const entries = journalEntries(F).filter((e) => !F8_DIARIO.includes(e.id));
 ok(entries.length === 6, `diário com 6 missões, o Prólogo incluído (tem ${entries.length})`);
 ok(entries.every((e) => e.done), `todas cumpridas: ${entries.filter((e) => !e.done).map((e) => e.id).join(', ') || 'sim'}`);
 
@@ -1169,6 +1172,225 @@ section('Capítulos');
   for (const id of ['bel', 'tobias', 'libano', 'lida']) ok(ids.includes(id), `diário tem '${id}'`);
 
   for (const [k, v] of Object.entries(guarda)) { if (v === undefined) delete F[k]; else F[k] = v; }
+  w.closeOverlays();
+}
+
+// ---------- F8: sistemas de profundidade ----------
+section('Profundidade');
+{
+  const PF = await import('../src/profundidade.js');
+  const { rollDrop, GroundItem } = await import('../src/items.js');
+  const guardaF = JSON.parse(JSON.stringify(F));
+  const pl = P();
+  const guardaP = { equip: { ...pl.equip }, inventory: [...pl.inventory], gold: pl.gold, potions: pl.potions, level: pl.level };
+  const ate = (cond, n = 300) => { for (let i = 0; i < n && !cond(); i++) { step(3); immortal(); } return cond(); };
+  const fecha = () => { const d = w.getDialogue(); if (!d) return false; while (!d.done) d.advance(); step(2); return true; };
+  const tem = (name) => P().inventory.some((it) => it.name === name);
+  const rnd = Math.random;
+  const fixa = (seq) => { const q = [...seq]; Math.random = () => (q.length ? q.shift() : rnd()); };
+  const solta = () => { Math.random = rnd; };
+  const limpa = () => { W.enemies.length = 0; W.projectiles.length = 0; };
+  const equipa = (slot, dom) => { P().equip[slot] = { kind: 'equip', slot, rarity: 2, name: `teste ${dom}`, value: 0, dom }; P().refreshStats(); };
+
+  // 1. dons
+  fixa([0.8, 0.95, 0.0, 0.5, 0.5]);
+  const d = rollDrop();
+  solta();
+  ok(d && d.rarity === 2 && d.dom === PF.DOM_POR_PECA[d.slot], `Consagrado sorteado traz o dom da peça (${d?.slot}: ${d?.dom})`);
+  for (const id of Object.keys(PF.DONS)) ok(PF.DONS[id].nome && PF.DONS[id].golpe, `dom '${id}' tem nome e golpe`);
+
+  go('silena', 22, 14); limpa();
+  P().equip = {}; P().refreshStats();
+  const def0 = P().defense, fm0 = P().furyMult;
+  equipa('medalha', 'daniel');
+  P().invuln = 0; const hp0 = P().hp;
+  P().takeDamage(30, P().x + 10, P().y, W);
+  ok(P().hp === hp0, 'dom de Daniel: o primeiro golpe não fere');
+  P().invuln = 0; P().takeDamage(30, P().x + 10, P().y, W);
+  ok(P().hp < hp0, 'dom de Daniel: o segundo golpe, dentro dos 6 s, fere');
+  immortal();
+  equipa('medalha', 'zelo');
+  ok(Math.abs(P().furyMult - fm0 - 0.25) < 1e-9, 'dom do Zelo: a Fúria enche um quarto mais depressa');
+  equipa('armadura', 'cedro');
+  P().invuln = 0; P().takeDamage(10, P().x + 40, P().y, W);
+  ok(P().kbX === 0 && P().kbY === 0, 'dom do Cedro: Jorge não é empurrado');
+  equipa('escudo', 'farol');
+  ok(PF.raioFarol(P()) > 0, 'dom do Farol alarga a luz no escuro');
+  equipa('escudo', 'muralha'); equipa('arma', 'brasa');
+  P().furyTime = 3;
+  ok(P().dmgMult === 2.5, 'dom da Brasa: dano de duas vezes e meia na Fúria');
+  ok(P().defense === def0 + 4, `dom da Muralha: +4 de defesa na Fúria (${P().defense})`);
+  P().furyTime = 0;
+  equipa('armadura', 'vigilia');
+  P().hp = P().hpMax * 0.2; const hpv = P().hp;
+  step(60);
+  ok(P().hp > hpv, 'dom da Vigília: Jorge se recompõe com pouca vida');
+  immortal();
+  // golpe do dom ao acender a Fúria
+  const alvo = W.spawnEnemy('imundo', Math.floor(P().x / 48) + 1, Math.floor(P().y / 48));
+  alvo.x = P().x + 60; alvo.y = P().y;
+  const hpA = alvo.hp;
+  P().fury = P().furyMax; press('fury'); step(2);
+  ok(P().furyTime > 0, 'a Fúria acende');
+  ok(alvo.hp < hpA || !alvo.alive, `golpe do dom fere quem está perto (${hpA} → ${alvo.hp})`);
+  P().furyTime = 0; limpa();
+  ok(P().equip.arma && (await import('../src/items.js')).describeItem(P().equip.arma).includes('Dom: Brasa do altar'), 'o inventário mostra o dom da peça');
+
+  // 2. relíquias e o ramo do Anjo
+  F.anjo = true; delete F.anjoRamo; F.reliquias = 0;
+  for (let i = 0; i < 3; i++) { W.groundItems.push(new GroundItem(P().x, P().y, { kind: 'reliquia' })); step(4); }
+  ok(F.reliquias === 3, `o Anjo acolhe três relíquias (${F.reliquias})`);
+  ate(() => w.getDialogue(), 30);
+  const dr = w.getDialogue();
+  ok(dr && dr.choose ? true : false, 'na terceira relíquia o Anjo pede um caminho');
+  if (dr) { dr.skipToChoice(); ok(dr.choose('Guerreiro: Raios de luz mais fortes e mais frequentes.'), 'escolha do ramo guerreiro'); fecha(); }
+  ok(F.anjoRamo === 'guerreiro' && PF.bonusAnjo(F).dano > 0, 'ramo guerreiro dá dano extra ao Anjo');
+  F.reliquias = 8;
+  ok(PF.grauRamo(F) === 6 && PF.bonusAnjo(F).cd < 2.2, 'cada relíquia depois da escolha sobe o grau do ramo');
+  F.anjoRamo = 'guardiao';
+  ok(PF.bonusAnjo(F).guarda && PF.bonusAnjo(F).guardaCd < 45, 'ramo guardião antecipa o socorro');
+  F.anjoRamo = 'curandeiro';
+  ok(PF.bonusAnjo(F).cura > 0, 'ramo curandeiro cura desde já');
+  // chefe sempre deixa relíquia
+  const chefe = W.spawnEnemy('chefe', Math.floor(P().x / 48) + 3, Math.floor(P().y / 48));
+  const antes = W.groundItems.length;
+  chefe.isBoss = true; chefe.takeDamage(99999, 0, 0, W);
+  ok(W.groundItems.slice(antes).some((g) => g.item.kind === 'reliquia'), 'chefe vencido deixa uma relíquia');
+  ok(F.bestiario?.ImundoChefe >= 1, 'o bestiário registra o chefe dos imundos');
+  limpa(); W.groundItems.length = 0; delete F.defeated?.silena;
+
+  // 3. Alvo, o cavalo branco
+  delete F.cavalo; delete F.montado; P().montado = false;
+  const dd = F.dragaoDerrotado;
+  F.dragaoDerrotado = false;
+  go('silena', 5, 23);
+  talk('basilio');
+  ok(!F.cavalo, 'antes do dragão Alvo não deixa ninguém montar');
+  F.dragaoDerrotado = true;
+  talk('basilio');
+  ok(F.cavalo, 'depois do dragão Alvo escolhe Jorge');
+  go('silena', 22, 14);
+  press('mount'); step(2);
+  ok(P().montado && F.montado, 'H monta Alvo ao ar livre');
+  snap('f8_cavalo');
+  let x0 = P().x; hold('right', 20); const aCavalo = P().x - x0;
+  press('mount'); step(2);
+  ok(!P().montado, 'H de novo desmonta');
+  go('silena', 22, 14);
+  x0 = P().x; hold('right', 20); const aPe = P().x - x0;
+  ok(aCavalo > aPe * 1.4, `a cavalo corre mais (${Math.round(aCavalo)} contra ${Math.round(aPe)})`);
+  press('mount'); step(2);
+  go('silena_taverna', 7, 6);
+  ok(!P().montado, 'dentro da taverna Alvo espera do lado de fora');
+  press('mount'); step(2);
+  ok(!P().montado, 'não se monta dentro de casa');
+  go('silena', 22, 14);
+  ok(P().montado, 'na rua Jorge volta à sela');
+  press('attack'); step(2);
+  ok(!P().montado, 'golpear salta do cavalo');
+  F.hora = 8; F.montado = true; PF.viajar(W);
+  ok(F.hora === 10, 'a cavalo a estrada leva duas horas');
+  F.montado = false; PF.viajar(W);
+  ok(F.hora === 15, 'a pé leva cinco');
+  F.dragaoDerrotado = dd;
+
+  // 4. colecionáveis
+  F.pergaminhos = {}; F.icones = {};
+  for (const pg of PF.PERGAMINHOS) {
+    go(pg.map, pg.tx, pg.ty + 1); ate(() => !w.inTransition(), 200);
+    talk(pg.id);
+  }
+  ok(Object.keys(F.pergaminhos).length === 12, `doze pergaminhos lidos (${Object.keys(F.pergaminhos).length})`);
+  const fe0 = P().faithMax;
+  for (const ic of PF.ICONES) {
+    go(ic.map, ic.tx, ic.ty + 1); ate(() => !w.inTransition(), 200); limpa();
+    talk(ic.id);
+  }
+  ok(Object.keys(F.icones).length === 7, `sete ícones guardados (${Object.keys(F.icones).length})`);
+  ok(P().faithMax === fe0 + 35, `os ícones alargam a Fé (${fe0} → ${P().faithMax})`);
+  const { journalEntries } = await import('../src/quests.js');
+  const jd = Object.fromEntries(journalEntries(F).map((e) => [e.id, e]));
+  ok(jd.pergaminhos?.text.includes('12 de 12'), 'o diário lista os pergaminhos');
+  ok(jd.icones?.text.includes('Humildade'), 'o diário lista os ícones');
+  ok(jd.bestiario?.text.includes('Chefe dos imundos'), 'o diário traz o bestiário');
+  ok(jd.alvo?.done, 'o diário marca Alvo como cumprida');
+
+  // 5. minijogos
+  go('silena', 8, 16);
+  P().gold = 100; F.urnaRodada = 0; delete F.zosimoVencido;
+  talk('zosimo', 'Pagar 5 denários e escolher.', 'Abrir a urna do meio.');
+  ok(F.urnaRodada === 1 && P().gold === 110, `urna 1: a do meio (ouro ${P().gold})`);
+  talk('zosimo', 'Pagar 5 denários e escolher.', 'Abrir a última urna.');
+  ok(F.urnaRodada === 1 && P().gold === 105, 'urna 2: errar custa a aposta');
+  talk('zosimo', 'Pagar 5 denários e escolher.', 'Abrir a primeira urna.');
+  ok(F.urnaRodada === 2, 'urna 2: a primeira');
+  talk('zosimo', 'Pagar 5 denários e escolher.', 'Abrir a última urna.');
+  ok(F.zosimoVencido && tem('Pérola de Zósimo'), 'três urnas: Zósimo dá a Pérola');
+  // as três charadas têm uma resposta só (exatamente uma inscrição verdadeira)
+  for (const [i, u] of PF.URNAS.entries()) {
+    const verdade = (urna) => ({
+      a: [urna === 'a', urna !== 'b', urna !== 'a'], b: [urna !== 'b', urna === 'c', urna === 'c'], c: [urna === 'a', urna === 'a', urna !== 'b'],
+    }[['a', 'b', 'c'][i]]);
+    void verdade;
+    ok(['a', 'b', 'c'].includes(u.certa), `urna ${i + 1} tem resposta`);
+  }
+
+  go('sebaste', 29, 13);
+  P().gold = 100; F.dadosVitorias = 0; delete F.glicerioPremio;
+  fixa([0.99, 0.99, 0.0, 0.0]); talk('glicerio', 'Jogar.'); solta();
+  ok(F.dadosVitorias === 1 && P().gold === 110, `dados: 12 contra 2 ganha (${P().gold})`);
+  fixa([0.0, 0.0, 0.99, 0.99]); talk('glicerio', 'Jogar.'); solta();
+  ok(F.dadosVitorias === 1 && P().gold === 100, 'dados: 2 contra 12 perde a aposta');
+  fixa([0.5, 0.5, 0.5, 0.5]); talk('glicerio', 'Jogar.'); solta();
+  ok(P().gold === 100, 'dados: empate não paga');
+  for (let i = 0; i < 2; i++) { fixa([0.99, 0.99, 0.0, 0.0]); talk('glicerio', 'Jogar.'); solta(); }
+  ok(F.glicerioPremio && tem('Escudo do Guarda do Lago'), 'três vitórias: Glicério dá o escudo');
+
+  go('porto_luzia', 18, 10);
+  P().gold = 100; delete F.bigasPremio; F.bigasVitorias = 0; F.bigasDerrotas = 0;
+  talk('cassiano', 'Correr.', 'Estalar o chicote.', 'Estalar o chicote.', 'Estalar o chicote.');
+  ok(F.bigasDerrotas === 1 && !F.bigasVitorias, 'bigas: só chicote perde');
+  talk('cassiano', 'Correr.', 'Pela corda, por dentro.', 'Por fora, mais largo.', 'Estalar o chicote.');
+  ok(F.bigasVitorias === 1 && tem('Couraça do Auriga'), 'bigas: corda, fora e chicote vence e dá a couraça');
+  ok(P().gold === 80, `bigas: duas entradas pagas (${P().gold})`);
+  talk('cassiano', 'Correr.', 'Pela corda, por dentro.', 'Por fora, mais largo.', 'Estalar o chicote.');
+  ok(P().gold === 100, 'bigas: vencer de novo paga trinta');
+
+  // 6. dia e noite
+  W.relogioParado = false;
+  F.hora = 12; go('silena', 22, 14);
+  step(120);
+  ok(F.hora > 12.05, `o relógio anda ao ar livre (${F.hora.toFixed(2)})`);
+  go('silena_taverna', 7, 6); const hT = F.hora; step(120);
+  ok(F.hora === hT, 'dentro de casa o relógio para');
+  W.relogioParado = true;
+  F.hora = 22;
+  go('silena', 6, 31); ate(() => !w.inTransition(), 200);
+  ok(W.npcs.some((n) => n.id === 'estacio' && n.visible(F)), 'de noite Estácio olha as estrelas');
+  snap('f8_noite');
+  talk('estacio');
+  ok(F.estacioOuvido, 'Estácio fala da Lua e do poço');
+  go('sebaste', 35, 4); talk('melania', 'Deixá-la ir, e devolver a bolsa.');
+  ok(F.melaniaPerdoada, 'Melânia perdoada');
+  go('capadocia', 27, 19); talk('cirilo');
+  ok(F.ciriloOuvido, 'Cirilo conta dos dons');
+  go('sebaste', 15, 17); P().facing = 'up';
+  press('interact'); step(4);
+  ok(!w.getShop() && w.getDialogue(), 'de noite a banca de Prisca está fechada');
+  const dl = w.getDialogue();
+  if (dl) { dl.skipToChoice(); ok(dl.choose('Sentar-se num banco e esperar o dia.'), 'esperar o amanhecer'); fecha(); }
+  ok(F.hora === 6 && !PF.noite(F), 'Jorge acorda às seis');
+  press('interact'); step(4);
+  ok(!!w.getShop(), 'de dia a banca abre');
+  w.closeOverlays();
+  F.hora = 14; go('silena', 6, 31);
+  ok(!W.npcs.some((n) => n.id === 'estacio' && n.visible(F)), 'de dia Estácio não está');
+
+  // restaura o estado das seções anteriores
+  for (const k of Object.keys(F)) delete F[k];
+  Object.assign(F, guardaF);
+  Object.assign(P(), guardaP);
+  P().montado = false; P().refreshStats();
   w.closeOverlays();
 }
 

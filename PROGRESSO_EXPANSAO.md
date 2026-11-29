@@ -5,9 +5,9 @@ juntou F0 e F1 (Silena). Aqui seguem F2 a F10, uma por vez, cada uma com o
 teste de fumaça ampliado, commit e push.
 
 - Branch: `claude/expansao-fases` (criada de `claude/fase-1-silena`, 3c2ba68)
-- Última fase concluída: **F7, capítulos opcionais** (hash: `git log --oneline --grep "^F7"`)
-- Teste: `CANVAS_MODULE_DIR=~/canvas-harness node tests/smoke.mjs` → 670 ok, 0 falha, 0 erro
-- Próxima fase: **F8, sistemas de profundidade** (Dons, Anjo que come relíquias, montaria, colecionáveis, minijogos, dia e noite)
+- Última fase concluída: **F8, sistemas de profundidade** (hash: `git log --oneline --grep "^F8"`)
+- Teste: `CANVAS_MODULE_DIR=~/canvas-harness node tests/smoke.mjs` → 776 ok, 0 falha, 0 erro
+- Próxima fase: **F9, pós-jogo** (Poço dos Sussurros de 77 andares e a Lua)
 - Histórico: F2 em 1546d72 (198 ok), F3 em 0e96d0e (243 ok), F4 em e8d0905 (356 ok), F5 em 47b7a1e (453 ok), F6 em e0f878d (572 ok), F7 em 9c88cdc (670 ok)
 
 ## O que cada fase acrescentou
@@ -159,6 +159,34 @@ teste de fumaça ampliado, commit e push.
   carta e Sabra aparecem no pós-jogo.
 - Diário: quatro missões novas (`bel`, `tobias`, `libano`, `lida`).
 
+### F8, os sistemas de profundidade
+Tudo em `src/profundidade.js`, ligado ao jogador, ao anjo, aos itens, aos
+inimigos e ao laço principal.
+- Dons: sete (`DONS`). Daniel (o primeiro golpe a cada 6 s não fere), Farol
+  (luz mais larga no escuro e na noite), Cedro (sem empurrão), Brasa (dano 2,5x
+  na Fúria), Muralha (+4 de defesa na Fúria), Vigília (cura lenta com pouca
+  vida) e Zelo (Fúria enche 25% mais rápido). Todo Consagrado sorteado traz o
+  dom da sua peça (`DOM_POR_PECA`). Ao acender a Fúria, cada dom equipado soma
+  ao "golpe do dom", um estouro em volta de Jorge. O inventário mostra o dom.
+- Relíquias menores: 5% dos inimigos e todo chefe deixam uma. O Anjo as acolhe;
+  na terceira, Jorge escolhe o ramo (guerreiro, curandeiro, guardião), que sobe
+  de grau a cada relíquia nova até 10 (`bonusAnjo`).
+- Alvo, o cavalo branco: Basílio, em Silena, o entrega depois do dragão. H
+  monta e desmonta nos mapas abertos (1,75x de velocidade); golpear salta da
+  sela; dentro de casa ele espera fora. A estrada leva 2 h a cavalo e 5 a pé.
+- Colecionáveis: doze pergaminhos em jarros (um por cidade ou capítulo), sete
+  ícones das virtudes atrás do fogo das fossas e na Garganta (+5 de Fé cada) e
+  o bestiário, que se preenche ao vencer cada tipo de inimigo. Tudo no diário.
+- Minijogos: as urnas de Zósimo em Silena (três charadas de lógica em que só
+  uma inscrição é verdadeira; prêmio Pérola de Zósimo, dom Zelo), os dados de
+  Glicério em Sebaste (sorte; três vitórias dão o Escudo do Guarda do Lago, dom
+  Muralha) e as bigas de Cassiano no Porto (três trechos de pista; vence quem lê
+  o que o rival faz; prêmio Couraça do Auriga, dom Vigília).
+- Dia e noite: uma hora a cada 20 s ao ar livre; de noite a tela escurece em
+  volta de Jorge, as bancas fecham (pode-se esperar o amanhecer) e aparecem
+  Estácio (fala da Lua e do poço, gancho da F9), Melânia (entregar ou perdoar)
+  e Cirilo (explica os dons).
+
 ## Adaptações em relação ao plano
 - Jorge é o único controlado (decisão do usuário). "Sabra e Demétrio jogáveis"
   virou: lutam por IA e cada um empresta uma ferramenta pela tecla T.
@@ -185,6 +213,11 @@ teste de fumaça ampliado, commit e push.
   que Rafael usa no livro de Tobias. Os Dons ficam gravados nos itens
   (`dom`) e ganham efeito na F8. Nenhum capítulo dá companheiro novo: o grupo
   já tem quatro.
+- F8: o plano pede "Doms" por item; ficaram sete dons fixos, um por peça nos
+  sorteios, e três únicos dos capítulos. A montaria não tem mapa de estrada
+  próprio: encurta a viagem na tela de estradas e corre nos mapas abertos. As
+  bigas são uma corrida por escolhas, não em tempo real, para caber no motor.
+  Os jarros de pergaminho lembram os de Qumran (liberdade poética).
 - Formação de no máximo dois. Com só dois no grupo até a F5, o menu de troca
   aparece quando Atanásio entrar.
 
@@ -194,6 +227,6 @@ teste de fumaça ampliado, commit e push.
   `defendeuDemetrio` e `virtudes(f)` estão prontos para o julgamento em
   Nicomédia; `atanasioMorto` tira Atanásio do grupo.
 - `window.getEnding()` e `window.inTransition()` ajudam nos testes.
-- Para a F8: itens com `dom` já existem (`daniel`, `farol`, `cedro`); falta o
-  efeito e o golpe de Fúria de cada Dom.
+- Para a F9: Estácio (`estacioOuvido`) já fala da Lua e do poço de sussurros
+  fora dos muros de Silena. `world.relogioParado` congela o relógio nos testes.
 - Ao criar sala com placas pesadas, lembre que `Beast` empaca sozinha sobre placa pesada.

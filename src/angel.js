@@ -10,6 +10,7 @@
 // das bênçãos (`flags.milagres`), então o save existente já cobre tudo.
 
 import { sfx } from './audio.js';
+import { bonusAnjo } from './profundidade.js';
 
 export const RANKS = ['Anjo', 'Arcanjo', 'Principado', 'Virtude', 'Potestade', 'Domínio', 'Serafim'];
 
@@ -66,6 +67,9 @@ export class Angel {
     if (this.zap) { this.zap.t -= dt; if (this.zap.t <= 0) this.zap = null; }
     if (!p.alive) return;
 
+    // F8: o ramo escolhido com as relíquias muda o que o Anjo faz
+    const b = bonusAnjo(world.flags);
+
     // ataque: um raio de luz no inimigo mais próximo
     this.atkT -= dt;
     if (this.atkT <= 0) {
@@ -76,8 +80,8 @@ export class Angel {
         if (d < bd) { bd = d; best = e; }
       }
       if (best) {
-        this.atkT = ATTACK_CD;
-        best.takeDamage(4 + rank * 2, (best.x - this.x) * 0.4, (best.y - this.y) * 0.4, world);
+        this.atkT = b.cd;
+        best.takeDamage(4 + rank * 2 + b.dano, (best.x - this.x) * 0.4, (best.y - this.y) * 0.4, world);
         this.zap = { x: best.x, y: best.y - 14, t: 0.16 };
         world.fx.spark(best.x, best.y - 14, '#d8e8ff');
       } else {
@@ -89,14 +93,15 @@ export class Angel {
     if (rank >= HEAL_RANK && p.hp < p.hpMax) {
       p.hp = Math.min(p.hpMax, p.hp + 1.5 * dt);
     }
+    if (b.cura && p.hp < p.hpMax) p.hp = Math.min(p.hpMax, p.hp + b.cura * dt);
 
     // Serafim: socorro — escudo breve quando Jorge está por um fio
     this.guardT = Math.max(0, this.guardT - dt);
-    if (rank >= GUARD_RANK && this.guardT <= 0 && p.hp < p.hpMax * GUARD_HP) {
-      this.guardT = GUARD_CD;
+    if ((rank >= GUARD_RANK || b.guarda) && this.guardT <= 0 && p.hp < p.hpMax * Math.max(GUARD_HP, b.guardaLimiar)) {
+      this.guardT = b.guarda ? b.guardaCd : GUARD_CD;
       p.invuln = Math.max(p.invuln, GUARD_DUR);
       p.shieldT = Math.max(p.shieldT, GUARD_DUR);
-      world.fx.text(p.x, p.y - 70, '✝ Socorro do Serafim!', '#d8e8ff');
+      world.fx.text(p.x, p.y - 70, rank >= GUARD_RANK ? '✝ Socorro do Serafim!' : '✝ Socorro do Guardião!', '#d8e8ff');
       world.fx.burst(p.x, p.y - 20, '#d8e8ff', 26, 230);
       sfx('pray');
     }

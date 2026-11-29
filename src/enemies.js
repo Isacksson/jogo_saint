@@ -5,6 +5,7 @@ import { buildEnemySprites, buildDragonSprites, buildPlayerSprites, npcSprite } 
 import { images } from './assets.js';
 import { rollDrop, GroundItem } from './items.js';
 import { sfx } from './audio.js';
+import { registrarFera, CHANCE_RELIQUIA } from './profundidade.js';
 
 const SPRITE_PX = 16 * SCALE;
 
@@ -111,8 +112,13 @@ class Enemy {
         world.fx.addShake(6);
       }
       this.onDeath?.(world);
+      registrarFera(world, this);
       const drop = rollDrop();
       if (drop) world.groundItems.push(new GroundItem(this.x, this.y, drop));
+      // F8: relíquias menores para o Anjo (chefes sempre deixam uma)
+      if (!this.isDummy && (this.isBoss || Math.random() < CHANCE_RELIQUIA)) {
+        world.groundItems.push(new GroundItem(this.x, this.y, { kind: 'reliquia' }));
+      }
       world.fx.burst(this.x, this.y - 12, this.blood, 18, 220);
       world.fx.burst(this.x, this.y - 12, '#e8c860', 6, 120);
     }
