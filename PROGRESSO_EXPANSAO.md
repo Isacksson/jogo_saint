@@ -8,7 +8,7 @@ teste de fumaça ampliado, commit e push.
 - Última fase concluída: **F7, capítulos opcionais** (hash: `git log --oneline --grep "^F7"`)
 - Teste: `CANVAS_MODULE_DIR=~/canvas-harness node tests/smoke.mjs` → 670 ok, 0 falha, 0 erro
 - Próxima fase: **F8, sistemas de profundidade** (Dons, Anjo que come relíquias, montaria, colecionáveis, minijogos, dia e noite)
-- Histórico: F2 em 1546d72 (198 ok), F3 em 0e96d0e (243 ok), F4 em e8d0905 (356 ok), F5 em 47b7a1e (453 ok), F6 em e0f878d (572 ok), F7 em (ver abaixo, 670 ok)
+- Histórico: F2 em 1546d72 (198 ok), F3 em 0e96d0e (243 ok), F4 em e8d0905 (356 ok), F5 em 47b7a1e (453 ok), F6 em e0f878d (572 ok), F7 em 9c88cdc (670 ok)
 
 ## O que cada fase acrescentou
 
