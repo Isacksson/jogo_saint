@@ -5,10 +5,10 @@ juntou F0 e F1 (Silena). Aqui seguem F2 a F10, uma por vez, cada uma com o
 teste de fumaça ampliado, commit e push.
 
 - Branch: `claude/expansao-fases` (criada de `claude/fase-1-silena`, 3c2ba68)
-- Última fase concluída: **F6, a Paixão em Nicomédia** (hash: `git log --oneline --grep "^F6"`)
-- Teste: `CANVAS_MODULE_DIR=~/canvas-harness node tests/smoke.mjs` → 572 ok, 0 falha, 0 erro
-- Próxima fase: **F7, capítulos opcionais** (Bel e o dragão da Babilônia, Tobias, Líbano, Lida)
-- Histórico: F2 em 1546d72 (198 ok), F3 em 0e96d0e (243 ok), F4 em e8d0905 (356 ok), F5 em 47b7a1e (453 ok), F6 em e0f878d (572 ok)
+- Última fase concluída: **F7, capítulos opcionais** (hash: `git log --oneline --grep "^F7"`)
+- Teste: `CANVAS_MODULE_DIR=~/canvas-harness node tests/smoke.mjs` → 670 ok, 0 falha, 0 erro
+- Próxima fase: **F8, sistemas de profundidade** (Dons, Anjo que come relíquias, montaria, colecionáveis, minijogos, dia e noite)
+- Histórico: F2 em 1546d72 (198 ok), F3 em 0e96d0e (243 ok), F4 em e8d0905 (356 ok), F5 em 47b7a1e (453 ok), F6 em e0f878d (572 ok), F7 em (ver abaixo, 670 ok)
 
 ## O que cada fase acrescentou
 
@@ -135,6 +135,30 @@ teste de fumaça ampliado, commit e push.
   créditos. O pós-jogo devolve as armas.
 - `party.js`: Demétrio entra também por `demetrioVolta`.
 
+### F7, os capítulos opcionais
+- `src/capitulos.js`: seis mapas novos e quatro destinos nas Estradas
+  (`CAPITULO_NODES`, ligados a Jardim, Sebaste, Ermo e Núrsia).
+- Babilônia, as ruínas de Bel (Dn 14): Baruc conta a história; o sátrapa
+  Artabano aposta; a cinza peneirada no templo selado mostra de manhã as
+  pegadas até a parede leste (desenhadas pela `BelRule`), onde E abre a porta
+  dos sacerdotes. Escolha: poupar ou não os setenta. O dragão do poço (NPC
+  `kind: 'dragon'`) morde quem chega sem os bolos de piche, gordura e cabelo;
+  com eles, rompe-se. Prêmio: Dente do Dragão de Bel (`dom: 'daniel'`).
+- O Tigre e Ecbátana: um Tobias de agora, descendente do antigo. O peixe
+  (escolha certa: agarrar pelas guelras), o coração e o fígado queimados na casa
+  de Raguel soltam três ecos de Asmodeu; vencidos, o anjo se revela Rafael se
+  ainda não se revelou no Jardim. O fel cura Lucila no Porto (`aplicarCapitulos`),
+  que dá o Escudo do Farol (`dom: 'farol'`).
+- O Líbano: aldeia de cedreiros e a caverna do pico com `DragaoLibano`
+  (760 de vida). Morrendo, diz que as Portas têm mais de uma boca
+  (`portasBocas`). Couraça de Cedro (`dom: 'cedro'`); alcova atrás de rocha
+  rachada com a Lança do Caçador de Berito.
+- Lida: Policrônia lê uma carta de Jorge por conversa (`CARTAS`, liberadas pela
+  jornada); o canteiro Zenão levanta o sepulcro em quatro etapas
+  (`etapaSepulcro`); a roseira plantada floresce depois da Paixão; a última
+  carta e Sabra aparecem no pós-jogo.
+- Diário: quatro missões novas (`bel`, `tobias`, `libano`, `lida`).
+
 ## Adaptações em relação ao plano
 - Jorge é o único controlado (decisão do usuário). "Sabra e Demétrio jogáveis"
   virou: lutam por IA e cada um empresta uma ferramenta pela tecla T.
@@ -154,6 +178,13 @@ teste de fumaça ampliado, commit e push.
   provas jogáveis e não mostra sangue. O carcereiro ganhou nome (Quirino). A
   ressurreição no cemitério segue a vida oriental de Jorge; o fogo sobre Daciano
   fica no epílogo. Sem armas, Jorge vence pelos milagres e pelos amigos.
+- F7: Daniel e Tobias viveram séculos antes de Jorge, então os capítulos usam
+  gente do tempo dele que repete as histórias (Baruc conta, Jorge refaz; um
+  Tobias descendente casa com uma Sara da mesma família), e Rafael diz que já
+  fez aquele caminho. O ancião da Babilônia não se chama Azarias porque é o nome
+  que Rafael usa no livro de Tobias. Os Dons ficam gravados nos itens
+  (`dom`) e ganham efeito na F8. Nenhum capítulo dá companheiro novo: o grupo
+  já tem quatro.
 - Formação de no máximo dois. Com só dois no grupo até a F5, o menu de troca
   aparece quando Atanásio entrar.
 
@@ -162,7 +193,7 @@ teste de fumaça ampliado, commit e push.
 - Para a F6: `demetrioRedimido`, `cartaDaciano`, `marcelinoDestino`,
   `defendeuDemetrio` e `virtudes(f)` estão prontos para o julgamento em
   Nicomédia; `atanasioMorto` tira Atanásio do grupo.
-- Para a F7: Lida já aparece no epílogo; o capítulo jogável de Lida pode reusar
-  o letreiro e a flag `paixaoFeita` como pós-jogo. `window.getEnding()` e
-  `window.inTransition()` ajudam nos testes.
+- `window.getEnding()` e `window.inTransition()` ajudam nos testes.
+- Para a F8: itens com `dom` já existem (`daniel`, `farol`, `cedro`); falta o
+  efeito e o golpe de Fúria de cada Dom.
 - Ao criar sala com placas pesadas, lembre que `Beast` empaca sozinha sobre placa pesada.

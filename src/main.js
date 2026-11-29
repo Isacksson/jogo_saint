@@ -2,6 +2,7 @@
 
 import { ATOII_SCENES, atoIIEnter, atoIIOnBlessing, precoEdito } from './atoii.js';
 import { PAIXAO_SCENES, makeProva, paixaoEnter, viagemPaixao, paginasEpilogo } from './paixao.js';
+import { CAPITULO_SCENES, makeCapituloRule, DragaoLibano } from './capitulos.js';
 import { TILE, TILE_PX, VIEW_W, VIEW_H, T, SCALE } from './constants.js';
 import { input } from './input.js';
 import { loadAssets } from './assets.js';
@@ -110,6 +111,7 @@ function getMap(id) {
     if (MAP_DEFS[id].puzzle) roomPuzzles[id] = new RoomPuzzle(id, gameMaps[id], MAP_DEFS[id].puzzle);
     if (MAP_DEFS[id].gallery) galleryRules[id] = new GalleryRule(id, MAP_DEFS[id], gameMaps[id]);
     if (MAP_DEFS[id].paixao) galleryRules[id] = makeProva(MAP_DEFS[id]);
+    if (MAP_DEFS[id].capitulo) galleryRules[id] = makeCapituloRule(MAP_DEFS[id]);
   }
   return gameMaps[id];
 }
@@ -123,6 +125,7 @@ const ENEMY_TYPES = {
   fome: CavaleiroFome, cobrador: Cobrador, pretendente: Pretendente,
   morte: CavaleiroMorte, arauto: Arauto, serpente: SerpenteAntiga,
   serpente_final: SerpenteFinal, augure: Augure, boneco: Boneco,
+  dragao_libano: DragaoLibano,
 };
 
 // os Quatro Cavaleiros emboscam a primeira viagem a cada destino (GDD §2.6):
@@ -512,7 +515,7 @@ function openPartyMenu(force = false) {
 }
 
 // cenas que o mundo dispara (o áugure vencido, o dragão domado)
-const SCENES = { augure: augureScene, dragaoDomado: dragonTamedScene, sonhoMiguel: sonhoMiguelScene, ...ATOII_SCENES, ...PAIXAO_SCENES };
+const SCENES = { augure: augureScene, dragaoDomado: dragonTamedScene, sonhoMiguel: sonhoMiguelScene, ...ATOII_SCENES, ...PAIXAO_SCENES, ...CAPITULO_SCENES };
 function startScene(pd) {
   dlg = new Dialogue(null, SCENES[pd.scene](world.flags), world, {
     name: pd.name, portrait: pd.sprite ? undefined : null, backdrop: pd.backdrop,

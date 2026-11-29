@@ -22,6 +22,9 @@
   Jorge desarmado, as quatro provas (roda, chumbo, cemitério, templo), as mortes
   de Atanásio e de Alexandra, o muro, o epílogo que muda com as escolhas e a
   volta a Silena;
+- os capítulos opcionais (Fase F7): a cinza, as pegadas e os bolos de Daniel na
+  Babilônia, o peixe e a fumaça de Tobias, Rafael e Lucila curada, o dragão do
+  Líbano, as cartas e o sepulcro de Lida, as estradas e o diário;
 
 ## Como rodar
 

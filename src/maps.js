@@ -12,6 +12,7 @@ import { PROLOGO_MAPS } from './prologo.js';
 import { GALLERY_MAPS } from './galerias.js';
 import { aplicarAtoII } from './atoii.js';
 import { PAIXAO_MAPS } from './paixao.js';
+import { CAPITULO_MAPS, aplicarCapitulos } from './capitulos.js';
 
 // Fábrica das Fossas: monta a estrutura comum a todas (antecâmara, arena, alcova
 // selada com portões, escada de descida, altar, portais e o espírito do santo) e
@@ -83,6 +84,7 @@ export const MAP_DEFS = {
   // ---------- as galerias das fossas (Fase F4: galerias.js) ----------
   ...GALLERY_MAPS,
   ...PAIXAO_MAPS,
+  ...CAPITULO_MAPS,
 
   // ---------- clareira inicial ----------
   capadocia: {
@@ -1670,3 +1672,6 @@ MAP_DEFS.capadocia.npcs.push(...CAPADOCIA_EXTRA_NPCS);
 
 // Ato II (Fase F5): pregoeiros por edito, escolhas das cidades e gente nova
 aplicarAtoII(MAP_DEFS);
+
+// capítulos opcionais (Fase F7): o fel de Tobias cura Lucila no Porto
+aplicarCapitulos(MAP_DEFS);

@@ -8,6 +8,7 @@
 
 import { VIEW_W, VIEW_H } from './constants.js';
 import { sfx } from './audio.js';
+import { CAPITULO_NODES, CAPITULO_EDGES } from './capitulos.js';
 
 // posições em fração do painel (x, y) — um esboço de província romana:
 // Capadócia a oeste, a costa a leste, o mosteiro nas montanhas do norte.
@@ -72,6 +73,9 @@ export const NODES = [
   },
 ];
 
+// capítulos opcionais (Fase F7): Lida, Líbano, Babilônia, Tigre
+NODES.push(...CAPITULO_NODES);
+
 // estradas desenhadas entre os nós (pares de ids), na ordem da história
 const EDGES = [
   ['capadocia', 'silena'],
@@ -81,6 +85,7 @@ const EDGES = [
   ['silena', 'tesouro'],
   ['tesouro', 'jardim_ines'],
   ['tesouro', 'nursia'],
+  ...CAPITULO_EDGES,
 ];
 
 // nó correspondente a um mapa (para marcar "estás aqui"); null quando o mapa

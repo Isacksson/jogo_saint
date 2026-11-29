@@ -1044,6 +1044,134 @@ section('Ato IV');
   w.closeOverlays();
 }
 
+// ---------- 8c. os capítulos opcionais (Fase F7) ----------
+section('Capítulos');
+{
+  const C = await import('../src/capitulos.js');
+  const { NODES } = await import('../src/roads.js');
+  const guarda = { milagres: { ...F.milagres }, anjo: F.anjo, rafaelRevelado: F.rafaelRevelado, paixaoFeita: F.paixaoFeita, sabraNoGrupo: F.sabraNoGrupo };
+  const ate = (cond, n = 300) => { for (let i = 0; i < n && !cond(); i++) { step(3); immortal(); } return cond(); };
+  const fecha = () => { const d = w.getDialogue(); if (!d) return false; while (!d.done) d.advance(); step(2); return true; };
+  const roteiro = (id) => W.npcs.find((n) => n.id === id)?.getScript(W).map((s) => (typeof s === 'string' ? s : s.t || '')).join(' ') || '';
+  const tem = (name) => P().inventory.some((it) => it.name === name);
+
+  for (const id of Object.keys(C.CAPITULO_MAPS)) {
+    go(id, id === 'raguel_casa' ? 6 : 3, id === 'raguel_casa' ? 5 : 12);
+    ate(() => !w.inTransition(), 200);
+    for (const n of C.CAPITULO_MAPS[id].npcs) {
+      const [tx, ty] = n.at?.({ paixaoFeita: true, belSegredo: true, tobiasPeixe: true }) || [n.tx, n.ty];
+      ok(!W.map.isSolidTile(n.tx, n.ty) && !W.map.isSolidTile(tx, ty), `${id}: '${n.id}' em tile livre`);
+    }
+  }
+
+  // as estradas novas
+  const no = (id) => NODES.find((n) => n.id === id);
+  ok(['lida', 'libano', 'babilonia', 'tigre'].every(no), 'quatro destinos novos nas Estradas do Império');
+  ok(no('lida').unlocked({ dragaoDerrotado: true }) && !no('lida').unlocked({}), 'Lida abre depois do dragão de Silena');
+  ok(no('tigre').unlocked({ anjo: true, milagres: { setas: true } }) && !no('tigre').unlocked({ milagres: { setas: true } }), 'o caminho de Tobias pede o Anjo');
+
+  // Babilônia: a cinza, as pegadas, a porta secreta e os bolos de Daniel
+  go('babilonia', 3, 11);
+  talk('baruc');
+  ok(F.belPista, 'Baruc conta a história de Daniel');
+  talk('artabano');
+  ok(F.belDesafio, 'o sátrapa aposta que Bel come');
+  talk('cinzeiro');
+  ok(F.belCinza, 'Jorge enche o saco de cinza');
+  talk('mesa_bel', 'Peneirar a cinza no chão todo do templo');
+  ok(F.belSelado, 'a cinza no chão e a porta selada');
+  talk('artabano', 'Passar a noite e abrir o templo ao amanhecer');
+  ok(F.belManha, 'de manhã a mesa está vazia');
+  ok(W.map.isSolidTile(...C.BEL.porta), 'a porta secreta ainda é parede');
+  P().x = (C.BEL.porta[0] - 0.5) * 48; P().y = (C.BEL.porta[1] + 0.5) * 48;
+  w.closeOverlays(); P().state = 'normal';
+  ate(() => !w.inTransition(), 100);
+  step(20); immortal(); snap('cap_bel_pegadas');
+  press('interact'); step(4);
+  ok(w.getDialogue(), 'seguir as pegadas abre a porta dos sacerdotes');
+  { const d = w.getDialogue(); d.skipToChoice(); ok(d.choose('Pedir ao sátrapa que os poupe'), 'escolha: poupar os sacerdotes'); while (!d.done) d.advance(); step(2); }
+  ok(F.belSegredo && F.belPoupados && !W.map.isSolidTile(...C.BEL.porta), 'a porta abre e os sacerdotes são poupados');
+  const hp0 = P().hp; P().invuln = 0;
+  talk('dragao_bel');
+  ok(P().hp < hp0 && !F.belDragaoMorto, 'sem os bolos, o dragão morde');
+  talk('artabano');
+  ok(F.belDragaoDesafio, 'o sátrapa desafia Jorge a matar o dragão sem espada');
+  ok(roteiro('baruc').includes('piche, gordura, cabelo'), 'Baruc lista o que falta');
+  talk('piche'); talk('ninos'); talk('gordura');
+  ok(F.belPiche && F.belCabelo && F.belGordura, 'piche, cabelo e gordura');
+  talk('baruc');
+  ok(F.belBolos, 'Baruc assa os bolos de Daniel');
+  talk('dragao_bel');
+  ok(F.belDragaoMorto && F.domDaniel && tem('Dente do Dragão de Bel'), 'o dragão se rompe; o dente dá o Dom de Daniel');
+  ok(!W.npcs.some((n) => n.id === 'dragao_bel' && n.visible(F)), 'o poço fica vazio');
+
+  // Tobias: o peixe, a fumaça, Rafael e o fel
+  F.anjo = true; F.rafaelRevelado = false;
+  go('tigre', 3, 12);
+  talk('tobias');
+  ok(F.tobiasConheceu, 'Tobias e o cão a caminho de Ecbátana');
+  talk('pesqueiro', 'Puxa Tobias para trás!');
+  ok(!F.tobiasPeixe, 'puxar Tobias deixa o peixe fugir');
+  talk('pesqueiro', 'Agarra o peixe pelas guelras e puxa para a margem!');
+  ok(F.tobiasPeixe && F.felTobias, 'o peixe pescado: coração, fígado e fel');
+  go('raguel_casa', 6, 7);
+  const n0 = W.enemies.filter((e) => e.alive).length;
+  talk('braseiro');
+  ok(F.tobiasFumaca && W.enemies.filter((e) => e.alive).length === n0 + 3, 'a fumaça arranca três ecos de Asmodeu');
+  step(5);
+  ok(!w.getDialogue(), 'a festa espera os ecos vencidos');
+  for (const e of W.enemies) e.dead = true;
+  ok(ate(() => w.getDialogue()), 'vencidos os ecos, a cena de Rafael');
+  fecha();
+  ok(F.tobiasAsmodeu && F.rafaelRevelado, 'o anjo se revela Rafael no caminho de Tobias');
+  go('porto_luzia', 37, 16);
+  talk('lucila');
+  ok(F.lucilaCurada && tem('Escudo do Farol de Lucila'), 'o fel cura Lucila, que dá o escudo do farol');
+  ok(roteiro('lucila').includes('cento e doze'), 'Lucila conta os degraus com os olhos');
+
+  // Líbano: o dragão irmão do de Silena
+  go('libano', 3, 12);
+  talk('hirao');
+  ok(F.libanoVisto, 'Hirão conta do dragão do pico');
+  go('libano_caverna', 3, 18);
+  const dl = W.enemies.find((e) => e.bossName === 'O Dragão do Líbano');
+  ok(dl && dl.hpMax === 760, 'o dragão do Líbano espera no ninho');
+  snap('cap_libano');
+  dl.hp = 1; dl.altitude = 0; dl.takeDamage(50, 0, 0, W);
+  ok(ate(() => w.getDialogue()), 'vencido, o dragão fala');
+  fecha();
+  ok(F.libanoDragao && F.portasBocas && tem('Couraça de Cedro'), 'as Portas têm mais de uma boca; a couraça de cedro');
+  go('libano', 3, 12);
+  ok(roteiro('tais').includes('vinte e cinco mil'), 'vinte e cinco mil batizados em Berito');
+
+  // Lida: as cartas e o sepulcro
+  F.paixaoFeita = false; delete F.cartasLidas;
+  go('lida', 3, 13);
+  const vis = (id) => W.npcs.some((n) => n.id === id && n.visible(F));
+  ok(C.etapaSepulcro(F) >= 1 && vis('sep_muro_a'), `o sepulcro cresce com a jornada (etapa ${C.etapaSepulcro(F)})`);
+  ok(!vis('sep_tumulo'), 'o túmulo só se fecha depois de Nicomédia');
+  talk('mae');
+  ok(F.cartasLidas === 1, 'a mãe lê a primeira carta');
+  talk('mae');
+  ok(F.cartasLidas === 2, 'uma carta por conversa');
+  talk('roseira', 'Plantá-la junto da porta da casa');
+  ok(F.rosaPlantada, 'a roseira plantada junto da porta');
+  snap('cap_lida');
+  F.paixaoFeita = true; F.sabraNoGrupo = true;
+  go('lida', 3, 13);
+  ok(vis('sep_tumulo') && vis('sabra_lida'), 'depois da Paixão: o sepulcro pronto e Sabra em Lida');
+  talk('mae');
+  ok(F.cartaFinal, 'a última carta, trazida no cinto de Demétrio');
+  ok(roteiro('roseira').includes('fora de estação'), 'a roseira floresce fora de estação');
+
+  const { journalEntries } = await import('../src/quests.js');
+  const ids = journalEntries(F).map((e) => e.id);
+  for (const id of ['bel', 'tobias', 'libano', 'lida']) ok(ids.includes(id), `diário tem '${id}'`);
+
+  for (const [k, v] of Object.entries(guarda)) { if (v === undefined) delete F[k]; else F[k] = v; }
+  w.closeOverlays();
+}
+
 // ---------- 9. um tempo de jogo livre ----------
 section('Laço do jogo');
 go('silena', 22, 14);

@@ -170,6 +170,50 @@ export const QUESTS = [
     ],
   },
   {
+    id: 'bel', title: 'As ruínas de Bel',
+    stages: [
+      { when: (f) => f.belDesafio,
+        text: 'Na Babilônia, o sátrapa Artabano apostou que Bel come as oferendas. Baruc lembra o que Daniel fez: cinza no chão do templo, antes de o selarem.' },
+      { when: (f) => f.belManha,
+        text: 'De manhã a mesa estava vazia e o chão cheio de pegadas. Elas vão até a parede leste do templo.' },
+      { when: (f) => f.belDragaoDesafio,
+        text: (f) => `Bel era bronze, mas o dragão do poço come e morde. Baruc faz os bolos de Daniel com piche, gordura e cabelo${f.belBolos ? ', e os bolos estão prontos' : ''}.` },
+      { when: (f) => f.belDragaoMorto, done: true,
+        text: (f) => `O dragão de Bel engoliu os bolos e se rompeu. O sátrapa fechou o templo${f.belPoupados ? ', e os sacerdotes poupados plantam cevada' : ''}. O Dente do Dragão ensina o Dom de Daniel.` },
+    ],
+  },
+  {
+    id: 'tobias', title: 'O caminho de Tobias',
+    stages: [
+      { when: (f) => f.tobiasConheceu,
+        text: 'Junto ao Tigre, Tobias, descendente do antigo, vai casar com Sara em Ecbátana. Os noivos daquela casa morrem. Desce à margem do rio com ele.' },
+      { when: (f) => f.tobiasPeixe,
+        text: 'O peixe do Tigre foi pescado. O coração e o fígado, queimados na casa de Raguel, expulsam o demônio. O fel ficou com Jorge.' },
+      { when: (f) => f.tobiasAsmodeu,
+        text: (f) => (f.lucilaCurada ? 'A casa de Raguel tem festa. O fel abriu os olhos de Lucila, no Porto.' : 'A casa de Raguel tem festa. Resta o fel: alguém no Porto de Luzia não enxerga há muitos anos.') },
+      { when: (f) => f.tobiasAsmodeu && f.lucilaCurada, done: true,
+        text: 'A casa de Raguel tem festa, e Lucila, no Porto, vê o mar outra vez. Deu a Jorge o escudo do marido.' },
+    ],
+  },
+  {
+    id: 'libano', title: 'O dragão do Líbano',
+    stages: [
+      { when: (f) => f.roads?.libano || f.libanoVisto,
+        text: 'Nos montes do Líbano, perto de Berito, um dragão desceu à caverna do pico e come os rebanhos.' },
+      { when: (f) => f.libanoDragao, done: true,
+        text: 'O dragão do Líbano morreu dizendo que as Portas têm mais de uma boca. Vinte e cinco mil desceram ao rio de Berito para o batismo.' },
+    ],
+  },
+  {
+    id: 'lida', title: 'A casa em Lida',
+    stages: [
+      { when: (f) => f.maeVisitada || (f.cartasLidas || 0) > 0,
+        text: (f) => `Policrônia, mãe de Jorge, guarda as cartas dele numa caixa de cedro. Já leu ${f.cartasLidas || 0}. No fundo do quintal, um canteiro levanta um sepulcro.` },
+      { when: (f) => f.paixaoFeita, done: true,
+        text: 'O sepulcro de Lida está pronto, sem nome. A roseira junto da porta floresceu fora de estação.' },
+    ],
+  },
+  {
     id: 'virtudes', title: 'Virtudes de Jorge',
     stages: [
       { when: (f) => virtudes(f).some((v) => v.nivel > 0),
