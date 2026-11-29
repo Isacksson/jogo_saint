@@ -8,7 +8,7 @@ teste de fumaça ampliado, commit e push.
 - Última fase concluída: **F5, Ato II** (hash: `git log --oneline --grep "^F5"`)
 - Teste: `CANVAS_MODULE_DIR=~/canvas-harness node tests/smoke.mjs` → 453 ok, 0 falha, 0 erro
 - Próxima fase: **F6, a Paixão em Nicomédia** (as mortes de Alexandra e de Atanásio, a coda de Antioquia)
-- Histórico: F2 em 1546d72 (198 ok), F3 em 0e96d0e (243 ok), F4 em e8d0905 (356 ok), F5 (453 ok)
+- Histórico: F2 em 1546d72 (198 ok), F3 em 0e96d0e (243 ok), F4 em e8d0905 (356 ok), F5 em 47b7a1e (453 ok)
 
 ## O que cada fase acrescentou
 
