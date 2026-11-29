@@ -691,7 +691,8 @@ function renderMap(cam) {
       if (type === T.WATER || type === T.POISON || type === T.LAVA) {
         frame = frames[Math.floor(elapsed * 1.6) % frames.length]; // ondulação
       } else {
-        frame = frames[(tx * 7 + ty * 13) % frames.length]; // variação fixa
+        // variação fixa; o módulo fica positivo também à esquerda e acima do mapa
+        frame = frames[(((tx * 7 + ty * 13) % frames.length) + frames.length) % frames.length];
       }
       ctx.drawImage(
         frame, 0, 0, TILE, TILE,

@@ -311,8 +311,8 @@ export class ImundoChefe extends Imundo {
 export class Amon extends Enemy {
   constructor(tx, ty) {
     super(tx, ty);
-    this.hpMax = 360;
-    this.hp = 360;
+    this.hpMax = 520; // F10: era 360
+    this.hp = 520;
     this.speed = 85;
     this.dmg = 20;
     this.xpValue = 180;
@@ -498,8 +498,8 @@ export class Pretendente extends Invejoso {
 export class Leviata extends Amon {
   constructor(tx, ty) {
     super(tx, ty);
-    this.hpMax = 456;
-    this.hp = 456;
+    this.hpMax = 620; // F10: era 456
+    this.hp = 620;
     this.dmg = 24;
     this.xpValue = 264;
     this.blood = '#2c5040';
@@ -578,8 +578,8 @@ export class Carcereiro extends Possesso {
 export class CavaleiroGuerra extends Amon {
   constructor(tx, ty) {
     super(tx, ty);
-    this.hpMax = 340;
-    this.hp = 340;
+    this.hpMax = 480; // F10: era 340
+    this.hp = 480;
     this.dmg = 20;
     this.xpValue = 240;
     this.scale = 2;
@@ -640,8 +640,8 @@ export class CavaleiroGuerra extends Amon {
 export class CavaleiroConquista extends CavaleiroGuerra {
   constructor(tx, ty) {
     super(tx, ty);
-    this.hpMax = 400;
-    this.hp = 400;
+    this.hpMax = 520; // F10: era 400
+    this.hp = 520;
     this.dmg = 22;
     this.xpValue = 280;
     this.blood = '#8a8a96';
@@ -728,8 +728,8 @@ export class Dart {
 export class CavaleiroFome extends CavaleiroGuerra {
   constructor(tx, ty) {
     super(tx, ty);
-    this.hpMax = 460;
-    this.hp = 460;
+    this.hpMax = 640; // F10: era 460
+    this.hp = 640;
     this.dmg = 24;
     this.xpValue = 320;
     this.blood = '#3a3020';
@@ -759,8 +759,8 @@ export class CavaleiroFome extends CavaleiroGuerra {
 export class CavaleiroMorte extends CavaleiroGuerra {
   constructor(tx, ty) {
     super(tx, ty);
-    this.hpMax = 520;
-    this.hp = 520;
+    this.hpMax = 760; // F10: era 520
+    this.hp = 760;
     this.dmg = 26;
     this.xpValue = 380;
     this.blood = '#4a5a48';
@@ -812,8 +812,8 @@ const ARAUTO_ASPECTS = [
 export class Arauto extends CavaleiroGuerra {
   constructor(tx, ty) {
     super(tx, ty);
-    this.hpMax = 720;
-    this.hp = 720;
+    this.hpMax = 1100; // F10: era 720
+    this.hp = 1100;
     this.dmg = 26;
     this.xpValue = 520;
     this.scale = 2.2;
@@ -908,8 +908,8 @@ export class Arauto extends CavaleiroGuerra {
 export class Belzebu extends Amon {
   constructor(tx, ty) {
     super(tx, ty);
-    this.hpMax = 528;
-    this.hp = 528;
+    this.hpMax = 700; // F10: era 528
+    this.hp = 700;
     this.dmg = 26;
     this.xpValue = 312;
     this.blood = '#6a5020';
@@ -925,8 +925,8 @@ export class Belzebu extends Amon {
 export class Mamon extends Amon {
   constructor(tx, ty) {
     super(tx, ty);
-    this.hpMax = 600;
-    this.hp = 600;
+    this.hpMax = 780; // F10: era 600
+    this.hp = 780;
     this.dmg = 28;
     this.xpValue = 360;
     this.blood = '#6a5a20';
@@ -954,8 +954,8 @@ export class Mamon extends Amon {
 export class Asmodeu extends Amon {
   constructor(tx, ty) {
     super(tx, ty);
-    this.hpMax = 672;
-    this.hp = 672;
+    this.hpMax = 860; // F10: era 672
+    this.hp = 860;
     this.dmg = 31;
     this.xpValue = 408;
     this.blood = '#8a2040';
@@ -997,8 +997,8 @@ export class Asmodeu extends Amon {
 export class Belfegor extends Amon {
   constructor(tx, ty) {
     super(tx, ty);
-    this.hpMax = 744;
-    this.hp = 744;
+    this.hpMax = 940; // F10: era 744
+    this.hp = 940;
     this.dmg = 33;
     this.xpValue = 480;
     this.blood = '#4a5a68';
@@ -1327,8 +1327,8 @@ export class Dragao extends Enemy {
 export class SerpenteAntiga extends Dragao {
   constructor(tx, ty) {
     super(tx, ty);
-    this.hpMax = 900;
-    this.hp = 900;
+    this.hpMax = 1300; // F10: era 900
+    this.hp = 1300;
     this.dmg = 30;
     this.xpValue = 600;
     this.blood = '#4a1c3c';
@@ -1704,8 +1704,8 @@ export class Omen extends Venom {
 export class Augure extends Enemy {
   constructor(tx, ty) {
     super(tx, ty);
-    this.hpMax = 240;
-    this.hp = 240;
+    this.hpMax = 560; // F10: era 240
+    this.hp = 560;
     this.speed = 75;
     this.xpValue = 160;
     this.scale = 1.35;

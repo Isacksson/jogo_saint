@@ -31,6 +31,21 @@
 - o pós-jogo (Fase F9): as plantas dos 77 andares, a moça do poço, a descida
   no nível 1, os tesouros azuis e vermelhos, os ecos dos Príncipes, a morte e a
   corda que devolvem a jornada, a Lua e a Lança de Prata;
+- a ponta a ponta (Fase F10): toda fala de todo NPC, com a jornada vazia e com
+  a jornada cheia, sem valor vazio, aspas soltas ou espaço sobrando; o diário
+  inteiro; salvar e carregar com dons e marcas do pós-jogo; salvar no meio do
+  poço, carregar o mesmo andar e subir com a jornada de volta.
+
+`balanco.mjs` mede a curva de dificuldade com os números do próprio jogo: soma a
+experiência dos mapas na ordem da história, monta o Jorge do nível esperado com
+o equipamento típico de cada trecho e calcula, em cada chefe e em cada andar do
+poço, o tempo para vencer (combo leve, metade do tempo batendo) e quantos golpes
+Jorge aguenta. Termina com código 1 se algum ponto sair das faixas do arquivo.
+É uma estimativa: não conta esquiva, milagres, Fúria nem o grupo.
+
+```
+CANVAS_MODULE_DIR=~/canvas-harness node tests/balanco.mjs
+```
 
 ## Como rodar
 

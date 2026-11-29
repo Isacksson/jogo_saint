@@ -1138,7 +1138,7 @@ section('Capítulos');
   ok(F.libanoVisto, 'Hirão conta do dragão do pico');
   go('libano_caverna', 3, 18);
   const dl = W.enemies.find((e) => e.bossName === 'O Dragão do Líbano');
-  ok(dl && dl.hpMax === 760, 'o dragão do Líbano espera no ninho');
+  ok(dl && dl.hpMax === 1000, 'o dragão do Líbano espera no ninho');
   snap('cap_libano');
   dl.hp = 1; dl.altitude = 0; dl.takeDamage(50, 0, 0, W);
   ok(ate(() => w.getDialogue()), 'vencido, o dragão fala');
@@ -1338,17 +1338,20 @@ section('Profundidade');
   }
 
   go('sebaste', 29, 13);
+  // nada no chão: um denário caído mudaria a conta da bolsa
+  W.groundItems.length = 0; W.enemies.length = 0;
   P().gold = 100; F.dadosVitorias = 0; delete F.glicerioPremio;
   fixa([0.99, 0.99, 0.0, 0.0]); talk('glicerio', 'Jogar.'); solta();
   ok(F.dadosVitorias === 1 && P().gold === 110, `dados: 12 contra 2 ganha (${P().gold})`);
   fixa([0.0, 0.0, 0.99, 0.99]); talk('glicerio', 'Jogar.'); solta();
   ok(F.dadosVitorias === 1 && P().gold === 100, 'dados: 2 contra 12 perde a aposta');
   fixa([0.5, 0.5, 0.5, 0.5]); talk('glicerio', 'Jogar.'); solta();
-  ok(P().gold === 100, 'dados: empate não paga');
+  ok(P().gold === 100, `dados: empate não paga (${P().gold}, ${JSON.stringify(F.dadosUltimo)})`);
   for (let i = 0; i < 2; i++) { fixa([0.99, 0.99, 0.0, 0.0]); talk('glicerio', 'Jogar.'); solta(); }
   ok(F.glicerioPremio && tem('Escudo do Guarda do Lago'), 'três vitórias: Glicério dá o escudo');
 
   go('porto_luzia', 18, 10);
+  W.groundItems.length = 0; W.enemies.length = 0;
   P().gold = 100; delete F.bigasPremio; F.bigasVitorias = 0; F.bigasDerrotas = 0;
   talk('calinico', 'Correr.', 'Estalar o chicote.', 'Estalar o chicote.', 'Estalar o chicote.');
   ok(F.bigasDerrotas === 1 && !F.bigasVitorias, 'bigas: só chicote perde');
@@ -1498,7 +1501,7 @@ section('Poço e Lua');
   ate(() => W.mapId === 'poco_1' && !w.inTransition(), 400);
   go('lua', 17, 20); ate(() => !w.inTransition(), 200);
   const dl = W.enemies.find((e) => e.constructor.name === 'DragaoLua');
-  ok(dl && dl.hpMax === 1800, 'na Lua o dragão fugido espera');
+  ok(dl && dl.hpMax === 2600, 'na Lua o dragão fugido espera');
   ok(!W.npcs.some((n) => n.id === 'lua_moca' && n.visible(F)), 'a Lua ainda não se mostra');
   snap('f9_lua');
   dl.takeDamage(99999, 0, 0, W);
@@ -1521,6 +1524,106 @@ section('Poço e Lua');
   Object.assign(P(), guardaP);
   P().refreshStats();
   w.closeOverlays();
+}
+
+// ---------- F10: revisão de texto e ponta a ponta ----------
+section('Ponta a ponta');
+{
+  const ate = (cond, n = 400) => { for (let i = 0; i < n && !cond(); i++) { step(3); immortal(); } return cond(); };
+  const guardaF = JSON.parse(JSON.stringify(F));
+  const guardaP = { level: P().level, xp: P().xp, xpNext: P().xpNext, gold: P().gold, potions: P().potions,
+    inventory: [...P().inventory], equip: { ...P().equip }, x: P().x, y: P().y };
+  const voltaMapa = W.mapId;
+
+  // 1. revisão de texto: toda fala de todo NPC, com a jornada vazia e com a
+  // jornada como o teste a deixou, sem valor vazio, aspas soltas ou espaço sobrando
+  const textos = (script, out = []) => {
+    for (const s of [].concat(script || [])) {
+      if (typeof s === 'string') out.push(s);
+      else if (s && typeof s === 'object') {
+        if (typeof s.t === 'string') out.push(s.t);
+        if (typeof s.ask === 'string') out.push(s.ask);
+        for (const o of s.opts || []) { if (typeof o.l === 'string') out.push(o.l); textos(o.then, out); }
+      }
+    }
+    return out;
+  };
+  const mapas = Object.keys(w.MAP_DEFS).filter((id) => !/^poco_\d+$/.test(id) || id === 'poco_1' || id === 'poco_7');
+  const problemas = new Set();
+  let falas = 0, pessoas = 0;
+  for (const flags of [{}, JSON.parse(JSON.stringify(F))]) {
+    for (const id of mapas) {
+      w.closeOverlays(); w.enterMap(id, 2, 2); step(1);
+      for (const npc of W.npcs) {
+        pessoas++;
+        if (!String(npc.name || '').trim()) problemas.add(`${id}: NPC sem nome (${npc.id})`);
+        let roteiro;
+        try {
+          roteiro = npc.def.talk ? npc.def.talk(flags, W) : npc.def.lines ? npc.def.lines(flags) : null;
+        } catch (e) { problemas.add(`${id}/${npc.id}: ${e.message}`); continue; }
+        for (const t of textos(roteiro)) {
+          falas++;
+          if (/undefined|NaN|\[object|\bnull\b/.test(t)) problemas.add(`${id}/${npc.id}: valor vazio em "${t.slice(0, 60)}"`);
+          if ((t.match(/"/g) || []).length % 2) problemas.add(`${id}/${npc.id}: aspas soltas em "${t.slice(0, 60)}"`);
+          if (/ {2}|\s[,.;:!?](?!\.)/.test(t)) problemas.add(`${id}/${npc.id}: espaço sobrando em "${t.slice(0, 60)}"`);
+        }
+      }
+    }
+  }
+  ok(falas > 1500 && pessoas > 400, `revisão alcança as falas do jogo (${falas} falas, ${pessoas} conversas)`);
+  ok(problemas.size === 0, `nenhuma fala com defeito${problemas.size ? `: ${[...problemas].slice(0, 3).join(' · ')}` : ''}`);
+  // o diário com a jornada vazia e com a jornada cheia
+  const { journalEntries, QUESTS } = await import('../src/quests.js');
+  const entradas = [...journalEntries({}), ...journalEntries(F)];
+  ok(entradas.every((e) => e.title && e.text && !/undefined|NaN/.test(e.text)), `o diário escreve todas as entradas (${entradas.length})`);
+  ok(new Set(QUESTS.map((q) => q.id)).size === QUESTS.length, `cada missão tem id próprio (${QUESTS.length})`);
+
+  // 2. salvar e carregar: a jornada inteira, com dons, pergaminhos e o poço
+  const { serializeWorld, applyPlayer } = await import('../src/save.js');
+  const { Player } = await import('../src/player.js');
+  go('silena', 22, 14);
+  F.pergaminhos = { silena: true, sebaste: true }; F.pocoRecorde = 31; F.luaVencida = true; F.eustaquioVencido = true;
+  P().equip.medalha = { kind: 'equip', slot: 'medalha', rarity: 2, name: 'Pérola de Eustáquio', value: 60, dom: 'zelo' };
+  P().inventory.push({ kind: 'equip', slot: 'arma', rarity: 2, name: 'Lança de Prata', value: 11, dom: 'lua' });
+  P().refreshStats();
+  const dados = JSON.parse(JSON.stringify(serializeWorld(W)));
+  const novo = new Player(13, 20);
+  applyPlayer(novo, dados, true);
+  ok(novo.level === P().level && novo.gold === P().gold && novo.inventory.length === P().inventory.length,
+    'o save devolve nível, ouro e bolsa');
+  ok(novo.equip.medalha?.dom === 'zelo' && novo.inventory.some((it) => it.dom === 'lua'), 'os dons dos itens sobrevivem ao save');
+  ok(novo.hpMax === P().hpMax && novo.faithMax > 0, `a vida máxima bate depois de carregar (${novo.hpMax})`);
+  ok(dados.flags.pergaminhos?.sebaste && dados.flags.pocoRecorde === 31 && dados.flags.luaVencida, 'as marcas da F8 e da F9 vão no save');
+  ok(JSON.stringify(JSON.parse(JSON.stringify(dados))) === JSON.stringify(dados), 'o save é JSON estável');
+
+  // 3. salvar no meio do poço: carregar refaz o mesmo andar e a subida devolve a jornada
+  const PC = await import('../src/poco.js');
+  const nivelAntes = P().level;
+  PC.iniciarDescida(W);
+  w.closeOverlays(); W.pendingTravel = null;
+  w.enterMap('poco_3', 2, 2); step(3);
+  const ladrilhos = Array.from(W.map.tiles).join('');
+  const meio = JSON.parse(JSON.stringify(serializeWorld(W)));
+  ok(meio.mapId === 'poco_3' && meio.flags.pocoGuarda?.level === nivelAntes && meio.level === 1, 'o save no poço guarda o andar e a jornada lá de cima');
+  // carregar: o jogo reabre do zero, sem os andares já gerados
+  W.esquecerMapas('poco_');
+  for (const k of Object.keys(F)) delete F[k];
+  Object.assign(F, JSON.parse(JSON.stringify(meio.flags)));
+  applyPlayer(P(), meio, false);
+  w.enterMap(meio.mapId, Math.floor(meio.x / 48), Math.floor(meio.y / 48)); step(3);
+  ok(W.mapId === 'poco_3' && Array.from(W.map.tiles).join('') === ladrilhos, 'carregado, o andar 3 tem a mesma planta');
+  ok(P().level === 1, 'carregado no poço, Jorge segue no nível de recruta');
+  PC.sairDoPoco(W, 'subida');
+  ok(P().level === nivelAntes && !F.pocoGuarda, `subindo, a jornada volta inteira (nível ${P().level})`);
+  ate(() => W.mapId === 'silena' && !w.inTransition(), 400);
+  ok(W.mapId === 'silena', 'e Jorge sai na praça de Silena');
+
+  for (const k of Object.keys(F)) delete F[k];
+  Object.assign(F, guardaF);
+  Object.assign(P(), guardaP);
+  P().refreshStats();
+  w.closeOverlays();
+  go(voltaMapa, Math.floor(guardaP.x / 48), Math.floor(guardaP.y / 48));
 }
 
 // ---------- 9. um tempo de jogo livre ----------

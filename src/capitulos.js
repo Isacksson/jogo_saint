@@ -466,8 +466,8 @@ const couracaCedro = { slot: 'armadura', rarity: 2, name: 'Couraça de Cedro', v
 export class DragaoLibano extends Dragao {
   constructor(tx, ty) {
     super(tx, ty);
-    this.hpMax = 760;
-    this.hp = 760;
+    this.hpMax = 1000; // F10: era 760
+    this.hp = 1000;
     this.dmg = 22;
     this.xpValue = 520;
     this.bossName = 'O Dragão do Líbano';

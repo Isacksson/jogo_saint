@@ -91,14 +91,18 @@ export function planta(n, seed) {
 
 // ---------- quem vive em cada andar ----------
 
-const BANDO = [
+export const BANDO = [
   [1, Imundo], [1, Serpe], [12, Invejoso], [20, Possesso], [30, ImundoChefe],
   [40, Carcereiro], [55, Augure],
 ];
-const PRINCIPES = [Amon, Leviata, Belzebu, Mamon, Asmodeu, Belfegor, SerpenteAntiga, CavaleiroGuerra, CavaleiroFome, CavaleiroMorte];
+export const PRINCIPES = [Amon, Leviata, Belzebu, Mamon, Asmodeu, Belfegor, SerpenteAntiga, CavaleiroGuerra, CavaleiroFome, CavaleiroMorte];
 export const temPrincipe = (n) => n % 7 === 0 && n < ANDARES;
 
-function domar(e, n, fator = 1) {
+// F10: o eco de um Príncipe começa com cerca de 85% da força e chega inteiro
+// ao fundo (era sempre metade, curto demais nos primeiros andares)
+export const fatorPrincipe = (n) => 0.85 + n / 513;
+
+export function domar(e, n, fator = 1) {
   // sem chave, sem selo, sem cena: no poço eles são só eco do que foram
   e.keyCarrier = false;
   e.opensGate = false;
@@ -271,7 +275,7 @@ export class PocoRule {
     if (temPrincipe(n)) {
       const C = PRINCIPES[(n / 7 - 1) % PRINCIPES.length];
       const [x, y] = pl.escada;
-      const e = domar(new C(x, Math.max(1, y - 1)), n, 0.5);
+      const e = domar(new C(x, Math.max(1, y - 1)), n, fatorPrincipe(n));
       e.principe = true;
       if (e.bossName) e.bossName = `Eco de ${e.bossName}`;
       e.onDeath = (w) => {
@@ -323,7 +327,7 @@ export class PocoRule {
 export class DragaoLua extends Dragao {
   constructor(tx, ty) {
     super(tx, ty);
-    this.hpMax = 1800;
+    this.hpMax = 2600; // F10: era 1800
     this.hp = this.hpMax;
     this.dmg = 34;
     this.xpValue = 600;

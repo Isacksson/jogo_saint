@@ -5,9 +5,9 @@ juntou F0 e F1 (Silena). Aqui seguem F2 a F10, uma por vez, cada uma com o
 teste de fumaça ampliado, commit e push.
 
 - Branch: `claude/expansao-fases` (criada de `claude/fase-1-silena`, 3c2ba68)
-- Última fase concluída: **F9, pós-jogo** (hash: `git log --oneline --grep "^F9"`)
-- Teste: `CANVAS_MODULE_DIR=~/canvas-harness node tests/smoke.mjs` → 896 ok, 0 falha, 0 erro
-- Próxima fase: **F10, balanceamento, revisão de texto e teste de ponta a ponta**
+- Última fase concluída: **F10, balanceamento, revisão de texto e ponta a ponta** (hash: `git log --oneline --grep "^F10"`). O plano está completo.
+- Teste: `CANVAS_MODULE_DIR=~/canvas-harness node tests/smoke.mjs` → 910 ok, 0 falha, 0 erro (três rodadas seguidas); `tests/balanco.mjs` → curva dentro das faixas
+- Próxima fase: nenhuma no plano. Sugestão: jogar de verdade para medir as horas e calibrar as faixas do balanço
 - Histórico: F2 em 1546d72 (198 ok), F3 em 0e96d0e (243 ok), F4 em e8d0905 (356 ok), F5 em 47b7a1e (453 ok), F6 em e0f878d (572 ok), F7 em 9c88cdc (670 ok), F8 em bfc0c21 (776 ok), F9 em f10c84c (896 ok)
 
 ## O que cada fase acrescentou
@@ -199,14 +199,14 @@ Tudo em `src/poco.js`.
   possessos, chefes, carcereiros e áugures mais fundo), com vida, dano e
   experiência escalados. Ninguém carrega chave nem dispara cena da jornada.
 - A cada 7 andares, o eco de um Príncipe (Amon, Leviatã, Belzebu, Mamon,
-  Asmodeu, Belfegor, a Serpente e três Cavaleiros) com metade da vida guarda a
+  Asmodeu, Belfegor, a Serpente e três Cavaleiros) guarda a
   escada. Depois dele, e no andar 1, há uma corda para subir.
 - Tesouros: dois vermelhos por andar (somem na volta) e um azul em cerca de um
   terço dos andares e em todo andar de Príncipe (sobe com Jorge, com dom).
 - Morrer, subir pela corda ou terminar na Lua devolve a jornada inteira, mais
   o que era azul.
 - A Lua: cinza e prata, a Terra no céu, as pegadas de Alvo nas manchas. O
-  dragão fugido (1800 de vida) espera. Vencido, a moça do poço se revela a
+  dragão fugido (2600 de vida desde a F10) espera. Vencido, a moça do poço se revela a
   Lua, fala da devoção brasileira sem mudar o martírio, e dá a Lança de Prata
   (dom novo, Luar: a Fúria devolve toda a Fé).
 - Diário: a missão `poco`, com o andar mais fundo e os azuis trazidos.
@@ -216,6 +216,38 @@ Tudo em `src/poco.js`.
   foram corrigidos (Pérola 60, Escudo do Guarda 6, Couraça do Auriga 40).
 - Dois NPCs da F8 trocaram de nome para não repetir gente que já existia:
   o das urnas é Eustáquio e o auriga é Calínico.
+
+### F10, balanceamento, revisão de texto e ponta a ponta
+- `tests/balanco.mjs` (novo): mede a curva com os números reais. Ordem da
+  história, experiência dos mapas somada, Jorge do nível esperado com o
+  equipamento típico do trecho, tempo para vencer cada chefe e golpes que ele
+  aguenta, e o mesmo para cada andar do poço. Faixas: de 10 a 110 segundos e
+  de 5 a 45 golpes; cada chefe do caminho principal dura pelo menos metade do
+  anterior.
+- O que a medição mostrou e o que mudou: os chefes caíam em 7 a 14 segundos e
+  a curva oscilava (o Cavaleiro da Morte durava menos que Mamon). Vida nova:
+  Guerra 480, Conquista 520, Fome 640, Morte 760, Amon 520, Leviatã 620,
+  Belzebu 700, Mamon 780, Asmodeu 860, Belfegor 940, Arauto 1100, Serpente
+  Antiga 1300, dragão do Líbano 1000, Tarquício 560 e o dragão da Lua 2600.
+  Agora a curva sobe de 10 s (Tarquício, Guerra) a 20 s (a Serpente), com
+  Jorge aguentando de 9 a 13 golpes dos chefes. O dano dos chefes não mudou.
+- No poço, o eco do Príncipe deixou de ter sempre metade da vida: começa com
+  85% e chega inteiro ao fundo (`fatorPrincipe`), de 10 s no andar 7 a 24 s no
+  49. O nível esperado na Lua é 23.
+- Erro corrigido no motor: a variação dos ladrilhos usava módulo negativo à
+  esquerda e acima do mapa, e o quadro quebrava (o laço do jogo parava) quando a
+  câmera passava da borda de um mapa pequeno.
+- Revisão de texto automática no teste de fumaça: cerca de 2000 falas de todos
+  os NPCs, com a jornada vazia e cheia, sem valor vazio, aspas soltas ou espaço
+  antes de pontuação. Nenhum defeito encontrado.
+- Ponta a ponta: salvar e carregar com dons, pergaminhos e marcas do pós-jogo;
+  salvar no meio do poço, carregar o mesmo andar com a mesma planta e subir
+  com a jornada de volta.
+- Um teste instável foi resolvido: um denário caído no chão de Sebaste mudava a
+  conta dos dados de Glicério.
+- Duração: não dá para medir horas de jogo sem gente jogando. A estimativa de
+  15 horas do plano não foi verificada. O conteúdo foi de 24 mapas na v0.2 para
+  57 fora do poço (mais os 76 andares), 24 missões no diário e 250 NPCs.
 
 ## Adaptações em relação ao plano
 - Jorge é o único controlado (decisão do usuário). "Sabra e Demétrio jogáveis"
@@ -250,7 +282,7 @@ Tudo em `src/poco.js`.
   Os jarros de pergaminho lembram os de Qumran (liberdade poética).
 - F9: os baús são tesouros no chão (azuis e vermelhos pela cor e pelo texto),
   porque o motor não tem baú que abre. O "Príncipe reduzido" usa a mesma
-  classe do chefe da fossa com metade da vida e sem a cena de morte. A moça do
+  classe do chefe da fossa, um pouco mais fraca no raso, e sem a cena de morte. A moça do
   poço não tem nome; ela é a Lua da devoção popular (decisão já tomada).
 - Formação de no máximo dois. Com só dois no grupo até a F5, o menu de troca
   aparece quando Atanásio entrar.
@@ -262,6 +294,6 @@ Tudo em `src/poco.js`.
   Nicomédia; `atanasioMorto` tira Atanásio do grupo.
 - `window.getEnding()` e `window.inTransition()` ajudam nos testes.
 - `world.relogioParado` congela o relógio nos testes.
-- Para a F10: balancear o poço (escala em `domar`), revisar textos, teste de
-  ponta a ponta.
+- Para ajustar a dificuldade, rode `tests/balanco.mjs` antes e depois: ele
+  aponta o chefe ou o andar que saiu da faixa.
 - Ao criar sala com placas pesadas, lembre que `Beast` empaca sozinha sobre placa pesada.
