@@ -7,6 +7,7 @@
 
 import { VIEW_W, VIEW_H } from './constants.js';
 import { PROF_QUESTS } from './profundidade.js';
+import { POCO_QUESTS } from './poco.js';
 import { EDITOS, editoNivel, bencaosII, virtudes, demetrioRedencao } from './atoii.js';
 
 export const QUESTS = [
@@ -215,6 +216,7 @@ export const QUESTS = [
     ],
   },
   ...PROF_QUESTS,
+  ...POCO_QUESTS,
   {
     id: 'virtudes', title: 'Virtudes de Jorge',
     stages: [

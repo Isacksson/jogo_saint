@@ -14,6 +14,7 @@ import { aplicarAtoII } from './atoii.js';
 import { PAIXAO_MAPS } from './paixao.js';
 import { CAPITULO_MAPS, aplicarCapitulos } from './capitulos.js';
 import { aplicarProfundidade } from './profundidade.js';
+import { aplicarPoco } from './poco.js';
 
 // Fábrica das Fossas: monta a estrutura comum a todas (antecâmara, arena, alcova
 // selada com portões, escada de descida, altar, portais e o espírito do santo) e
@@ -1677,3 +1678,4 @@ aplicarAtoII(MAP_DEFS);
 // capítulos opcionais (Fase F7): o fel de Tobias cura Lucila no Porto
 aplicarCapitulos(MAP_DEFS);
 aplicarProfundidade(MAP_DEFS);
+aplicarPoco(MAP_DEFS);

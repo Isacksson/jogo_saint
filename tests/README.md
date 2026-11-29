@@ -28,6 +28,9 @@
 - os sistemas de profundidade (Fase F8): os sete dons e o golpe da Fúria, as
   relíquias e o ramo do Anjo, Alvo e a montaria, os pergaminhos, os ícones e o
   bestiário, as urnas, os dados e as bigas, o relógio, a noite e as bancas;
+- o pós-jogo (Fase F9): as plantas dos 77 andares, a moça do poço, a descida
+  no nível 1, os tesouros azuis e vermelhos, os ecos dos Príncipes, a morte e a
+  corda que devolvem a jornada, a Lua e a Lança de Prata;
 
 ## Como rodar
 

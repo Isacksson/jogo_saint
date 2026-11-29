@@ -44,6 +44,7 @@ import { sonhoMiguelScene } from './prologo.js';
 import { renderIcon } from './icone.js';
 import { PROF_SCENES, avancarRelogio, viajar, renderNoite, renderRelogio, noite, aoArLivre,
   alternarMontaria, montariaAoEntrar, raioFarol } from './profundidade.js';
+import { PocoRule, makeLuaRule, apontarFlags, POCO_SCENES, DragaoLua } from './poco.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -108,12 +109,16 @@ const galleryRules = {};
 
 function getMap(id) {
   if (!gameMaps[id]) {
+    // F9: os andares do poço leem a semente da descida nas flags do mundo
+    if (MAP_DEFS[id].poco) apontarFlags(world.flags);
     gameMaps[id] = new GameMap(MAP_DEFS[id]);
     mapNpcs[id] = (MAP_DEFS[id].npcs || []).map((d) => new Npc(d));
     if (MAP_DEFS[id].puzzle) roomPuzzles[id] = new RoomPuzzle(id, gameMaps[id], MAP_DEFS[id].puzzle);
     if (MAP_DEFS[id].gallery) galleryRules[id] = new GalleryRule(id, MAP_DEFS[id], gameMaps[id]);
     if (MAP_DEFS[id].paixao) galleryRules[id] = makeProva(MAP_DEFS[id]);
     if (MAP_DEFS[id].capitulo) galleryRules[id] = makeCapituloRule(MAP_DEFS[id]);
+    if (MAP_DEFS[id].poco) galleryRules[id] = new PocoRule(MAP_DEFS[id]);
+    if (MAP_DEFS[id].lua) galleryRules[id] = makeLuaRule();
   }
   return gameMaps[id];
 }
@@ -127,7 +132,7 @@ const ENEMY_TYPES = {
   fome: CavaleiroFome, cobrador: Cobrador, pretendente: Pretendente,
   morte: CavaleiroMorte, arauto: Arauto, serpente: SerpenteAntiga,
   serpente_final: SerpenteFinal, augure: Augure, boneco: Boneco,
-  dragao_libano: DragaoLibano,
+  dragao_libano: DragaoLibano, dragao_lua: DragaoLua,
 };
 
 // os Quatro Cavaleiros emboscam a primeira viagem a cada destino (GDD §2.6):
@@ -223,6 +228,14 @@ window.getDialogue = () => dlg;
 window.inTransition = () => !!trans;
 window.getEnding = () => ({ page: endPage, pages: endingPages });
 // um inimigo novo no mapa atual (glutões da Gula, guarnição da Ira)
+// F9: cada descida ao poço gera andares novos; esquece os da descida anterior
+world.esquecerMapas = (prefixo) => {
+  for (const k of Object.keys(gameMaps)) {
+    if (!k.startsWith(prefixo)) continue;
+    delete gameMaps[k]; delete mapNpcs[k]; delete galleryRules[k]; delete world.mapStates[k];
+    if (world.flags.defeated) delete world.flags.defeated[k];
+  }
+};
 world.spawnEnemy = (type, tx, ty) => {
   const [fx0, fy0] = findFree(world.map, tx, ty);
   const e = new ENEMY_TYPES[type](fx0, fy0);
@@ -248,7 +261,8 @@ function findFree(map, tx, ty) {
 
 function enterMap(id, tx, ty) {
   // guarda o estado do mapa que estamos deixando
-  if (world.mapId) {
+  // (um andar do poço esquecido numa subida não guarda estado)
+  if (world.mapId && gameMaps[world.mapId]) {
     world.mapStates[world.mapId] = {
       enemies: world.enemies,
       groundItems: world.groundItems,
@@ -524,7 +538,7 @@ function openPartyMenu(force = false) {
 }
 
 // cenas que o mundo dispara (o áugure vencido, o dragão domado)
-const SCENES = { augure: augureScene, dragaoDomado: dragonTamedScene, sonhoMiguel: sonhoMiguelScene, ...ATOII_SCENES, ...PAIXAO_SCENES, ...CAPITULO_SCENES, ...PROF_SCENES };
+const SCENES = { augure: augureScene, dragaoDomado: dragonTamedScene, sonhoMiguel: sonhoMiguelScene, ...ATOII_SCENES, ...PAIXAO_SCENES, ...CAPITULO_SCENES, ...PROF_SCENES, ...POCO_SCENES };
 function startScene(pd) {
   dlg = new Dialogue(null, SCENES[pd.scene](world.flags), world, {
     name: pd.name, portrait: pd.sprite ? undefined : null, backdrop: pd.backdrop,
@@ -1392,7 +1406,8 @@ function frame(now) {
     if (!player.alive) {
       deathTime += dt;
       // a morte preserva a jornada (nível, ouro, itens), mas o mal renasce
-      if (input.wasPressed('interact')) fullReset(serializeWorld(world));
+      // no poço quem devolve Jorge é a regra do andar, com a jornada guardada
+      if (input.wasPressed('interact') && !world.flags.pocoGuarda) fullReset(serializeWorld(world));
     }
   }
 

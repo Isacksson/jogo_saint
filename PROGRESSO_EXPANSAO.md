@@ -5,9 +5,9 @@ juntou F0 e F1 (Silena). Aqui seguem F2 a F10, uma por vez, cada uma com o
 teste de fumaça ampliado, commit e push.
 
 - Branch: `claude/expansao-fases` (criada de `claude/fase-1-silena`, 3c2ba68)
-- Última fase concluída: **F8, sistemas de profundidade** (hash: `git log --oneline --grep "^F8"`)
-- Teste: `CANVAS_MODULE_DIR=~/canvas-harness node tests/smoke.mjs` → 776 ok, 0 falha, 0 erro
-- Próxima fase: **F9, pós-jogo** (Poço dos Sussurros de 77 andares e a Lua)
+- Última fase concluída: **F9, pós-jogo** (hash: `git log --oneline --grep "^F9"`)
+- Teste: `CANVAS_MODULE_DIR=~/canvas-harness node tests/smoke.mjs` → 896 ok, 0 falha, 0 erro
+- Próxima fase: **F10, balanceamento, revisão de texto e teste de ponta a ponta**
 - Histórico: F2 em 1546d72 (198 ok), F3 em 0e96d0e (243 ok), F4 em e8d0905 (356 ok), F5 em 47b7a1e (453 ok), F6 em e0f878d (572 ok), F7 em 9c88cdc (670 ok), F8 em bfc0c21 (776 ok)
 
 ## O que cada fase acrescentou
@@ -177,15 +177,45 @@ inimigos e ao laço principal.
 - Colecionáveis: doze pergaminhos em jarros (um por cidade ou capítulo), sete
   ícones das virtudes atrás do fogo das fossas e na Garganta (+5 de Fé cada) e
   o bestiário, que se preenche ao vencer cada tipo de inimigo. Tudo no diário.
-- Minijogos: as urnas de Zósimo em Silena (três charadas de lógica em que só
-  uma inscrição é verdadeira; prêmio Pérola de Zósimo, dom Zelo), os dados de
+- Minijogos: as urnas de Eustáquio em Silena (três charadas de lógica em que só
+  uma inscrição é verdadeira; prêmio Pérola de Eustáquio, dom Zelo), os dados de
   Glicério em Sebaste (sorte; três vitórias dão o Escudo do Guarda do Lago, dom
-  Muralha) e as bigas de Cassiano no Porto (três trechos de pista; vence quem lê
+  Muralha) e as bigas de Calínico no Porto (três trechos de pista; vence quem lê
   o que o rival faz; prêmio Couraça do Auriga, dom Vigília).
 - Dia e noite: uma hora a cada 20 s ao ar livre; de noite a tela escurece em
   volta de Jorge, as bancas fecham (pode-se esperar o amanhecer) e aparecem
   Estácio (fala da Lua e do poço, gancho da F9), Melânia (entregar ou perdoar)
   e Cirilo (explica os dons).
+
+### F9, o pós-jogo: o Poço dos Sussurros e a Lua
+Tudo em `src/poco.js`.
+- Depois da Paixão, a moça do poço senta na borda do poço da praça de Silena e
+  oferece a descida. A jornada fica guardada (`flags.pocoGuarda`): Jorge desce
+  no nível 1, sem equipamento, com três poções.
+- 77 andares por semente (`planta(n, semente)`): salas ligadas em cadeia, a
+  escada na sala mais distante da entrada. Cada descida usa semente nova e
+  esquece os andares da anterior (`world.esquecerMapas`).
+- O bando cresce com o andar (imundos e serpes no início; invejosos,
+  possessos, chefes, carcereiros e áugures mais fundo), com vida, dano e
+  experiência escalados. Ninguém carrega chave nem dispara cena da jornada.
+- A cada 7 andares, o eco de um Príncipe (Amon, Leviatã, Belzebu, Mamon,
+  Asmodeu, Belfegor, a Serpente e três Cavaleiros) com metade da vida guarda a
+  escada. Depois dele, e no andar 1, há uma corda para subir.
+- Tesouros: dois vermelhos por andar (somem na volta) e um azul em cerca de um
+  terço dos andares e em todo andar de Príncipe (sobe com Jorge, com dom).
+- Morrer, subir pela corda ou terminar na Lua devolve a jornada inteira, mais
+  o que era azul.
+- A Lua: cinza e prata, a Terra no céu, as pegadas de Alvo nas manchas. O
+  dragão fugido (1800 de vida) espera. Vencido, a moça do poço se revela a
+  Lua, fala da devoção brasileira sem mudar o martírio, e dá a Lança de Prata
+  (dom novo, Luar: a Fúria devolve toda a Fé).
+- Diário: a missão `poco`, com o andar mais fundo e os azuis trazidos.
+- Os prêmios únicos foram postos na faixa dos itens da superfície: o azul
+  (`valorAzul`) começa abaixo do Consagrado e só o alcança no fundo, a Lança
+  de Prata vale 11 (a melhor arma do jogo), e os prêmios dos minijogos da F8
+  foram corrigidos (Pérola 60, Escudo do Guarda 6, Couraça do Auriga 40).
+- Dois NPCs da F8 trocaram de nome para não repetir gente que já existia:
+  o das urnas é Eustáquio e o auriga é Calínico.
 
 ## Adaptações em relação ao plano
 - Jorge é o único controlado (decisão do usuário). "Sabra e Demétrio jogáveis"
@@ -218,6 +248,10 @@ inimigos e ao laço principal.
   próprio: encurta a viagem na tela de estradas e corre nos mapas abertos. As
   bigas são uma corrida por escolhas, não em tempo real, para caber no motor.
   Os jarros de pergaminho lembram os de Qumran (liberdade poética).
+- F9: os baús são tesouros no chão (azuis e vermelhos pela cor e pelo texto),
+  porque o motor não tem baú que abre. O "Príncipe reduzido" usa a mesma
+  classe do chefe da fossa com metade da vida e sem a cena de morte. A moça do
+  poço não tem nome; ela é a Lua da devoção popular (decisão já tomada).
 - Formação de no máximo dois. Com só dois no grupo até a F5, o menu de troca
   aparece quando Atanásio entrar.
 
@@ -227,6 +261,7 @@ inimigos e ao laço principal.
   `defendeuDemetrio` e `virtudes(f)` estão prontos para o julgamento em
   Nicomédia; `atanasioMorto` tira Atanásio do grupo.
 - `window.getEnding()` e `window.inTransition()` ajudam nos testes.
-- Para a F9: Estácio (`estacioOuvido`) já fala da Lua e do poço de sussurros
-  fora dos muros de Silena. `world.relogioParado` congela o relógio nos testes.
+- `world.relogioParado` congela o relógio nos testes.
+- Para a F10: balancear o poço (escala em `domar`), revisar textos, teste de
+  ponta a ponta.
 - Ao criar sala com placas pesadas, lembre que `Beast` empaca sozinha sobre placa pesada.

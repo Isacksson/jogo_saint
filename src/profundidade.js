@@ -8,8 +8,8 @@
 //   3. Montaria: Alvo, o cavalo branco de Silena, corre nos mapas abertos
 //      e encurta as estradas.
 //   4. Colecionáveis: doze pergaminhos, sete ícones e o bestiário.
-//   5. Minijogos: a urna de Zósimo (lógica), os dados de Glicério (sorte) e
-//      as bigas de Cassiano (escolhas na pista).
+//   5. Minijogos: a urna de Eustáquio (lógica), os dados de Glicério (sorte) e
+//      as bigas de Calínico (escolhas na pista).
 //   6. Dia e noite: o relógio anda nos mapas abertos, as bancas fecham e
 //      gente da noite aparece.
 //
@@ -24,7 +24,7 @@ const fmtHora = (h) => `${String(Math.floor(h)).padStart(2, '0')}h`;
 
 // mapa aberto: nem interior, nem escuro, nem galeria
 export function aoArLivre(def, id) {
-  return !!def && !def.interior && !def.dark && !String(id).startsWith('galeria');
+  return !!def && !def.interior && !def.dark && !def.semRelogio && !String(id).startsWith('galeria');
 }
 
 export function avancarRelogio(world, dt, def) {
@@ -101,6 +101,7 @@ export const DONS = {
   muralha: { nome: 'Muralha de Neemias', desc: 'Na Fúria, a defesa sobe quatro pontos.', golpe: 'Pedra do muro', cor: '#c0b8a8' },
   vigilia: { nome: 'Vigília', desc: 'Com pouca vida, Jorge se recompõe devagar.', golpe: 'Lâmpada acesa', cor: '#f0d8a0' },
   zelo: { nome: 'Zelo', desc: 'A Fúria enche um quarto mais depressa.', golpe: 'Chicote do Templo', cor: '#e07060' },
+  lua: { nome: 'Luar', desc: 'Ao acender a Fúria, toda a Fé volta.', golpe: 'Rastro de prata', cor: '#e8eef8' },
 };
 
 // dom de um Consagrado sorteado, pela peça
@@ -152,6 +153,7 @@ export function golpeDoDom(player, world) {
     e.takeDamage(dano, (dx / d) * kb, (dy / d) * kb, world);
     n++;
   }
+  if (doms.includes('lua')) player.faith = player.faithMax;
   const dom = DONS[doms[0]];
   world.fx.burst(player.x, player.cy, dom.cor, 30, 260);
   world.fx.text(player.x, player.y - 82, doms.map((d) => DONS[d].golpe).join(' · '), dom.cor);
@@ -359,6 +361,7 @@ export const BESTIARIO = {
   Belfegor: ['Belfegor, da Preguiça', 'Inventa máquinas para não ter de rezar.'],
   Serpe: ['Serpe', 'Cria pequena de dragão. Cospe, morde, foge.'],
   Dragao: ['O Dragão de Silena', 'Comia ovelhas, depois moças. Jorge o venceu com uma lança e um laço de cinto.'],
+  DragaoLua: ['O dragão fugido para a Lua', 'Na devoção do Brasil, fugiu de Jorge para a Lua. Jorge foi atrás, e as manchas são os rastros.'],
   DragaoLibano: ['Dragão do Líbano', 'Dorme sobre os cedros cortados. Guarda as ruínas de uma floresta que já foi templo.'],
   SerpenteAntiga: ['A Serpente Antiga', 'A do jardim. Fala baixo e sabe o teu nome.'],
   Tentacao: ['Tentação', 'Tem o rosto do que mais desejas e a voz de quem mais amas.'],
@@ -379,7 +382,7 @@ export function registrarFera(world, e) {
 
 // ---------- 5. minijogos ----------
 
-// a urna de Zósimo: três urnas, uma pérola, só uma inscrição diz a verdade
+// a urna de Eustáquio: três urnas, uma pérola, só uma inscrição diz a verdade
 export const URNAS = [
   { a: 'A pérola está aqui.', b: 'A pérola não está aqui.', c: 'A pérola não está na primeira.', certa: 'b' },
   { a: 'A pérola não está na do meio.', b: 'A pérola está na última.', c: 'A pérola está nesta.', certa: 'a' },
@@ -388,25 +391,25 @@ export const URNAS = [
 const URNA_ROT = { a: 'Abrir a primeira urna.', b: 'Abrir a urna do meio.', c: 'Abrir a última urna.' };
 const PRECO_URNA = 5;
 
-function zosimoTalk(f) {
-  if (f.zosimoVencido) return ['"Ganhaste as três. Agora as urnas só guardam pó, e eu guardo o orgulho de ter perdido para alguém que pensa."'];
+function eustaquioTalk(f) {
+  if (f.eustaquioVencido) return ['"Ganhaste as três. Agora as urnas só guardam pó, e eu guardo o orgulho de ter perdido para alguém que pensa."'];
   const r = f.urnaRodada || 0;
   const u = URNAS[r];
   const abrir = (k) => ({
     l: URNA_ROT[k],
     then: k === u.certa
       ? [
-          { do: (w) => { w.flags.urnaRodada = r + 1; if (r + 1 >= URNAS.length) w.flags.zosimoVencido = true; } },
+          { do: (w) => { w.flags.urnaRodada = r + 1; if (r + 1 >= URNAS.length) w.flags.eustaquioVencido = true; } },
           'A pérola rola na palma de Jorge.',
           ...(r + 1 >= URNAS.length
             ? ['"Três de três! Toma, que um homem assim precisa de uma medalha que o faça zangar-se com mais pressa."',
-                { item: { slot: 'medalha', rarity: 2, name: 'Pérola de Zósimo', value: 14, dom: 'zelo' } }]
+                { item: { slot: 'medalha', rarity: 2, name: 'Pérola de Eustáquio', value: 60, dom: 'zelo' } }]
             : ['"Bem pensado. Volta e eu preparo outra rodada, mais difícil."', { gold: PRECO_URNA * 3 }]),
         ]
-      : ['Só pó. Zósimo sorri sem maldade.', '"Lê de novo. Só uma diz a verdade, e as outras duas mentem com cara séria."'],
+      : ['Só pó. Eustáquio sorri sem maldade.', '"Lê de novo. Só uma diz a verdade, e as outras duas mentem com cara séria."'],
   });
   return [
-    '"Zósimo, guardião das urnas. Três urnas, uma pérola. Em cada tampa há uma frase, e só uma das três diz a verdade."',
+    '"Eustáquio, guardião das urnas. Três urnas, uma pérola. Em cada tampa há uma frase, e só uma das três diz a verdade."',
     { ask: `Rodada ${r + 1} de 3. Primeira: "${u.a}" Meio: "${u.b}" Última: "${u.c}"`, opts: [
       { l: `Pagar ${PRECO_URNA} denários e escolher.`, when: (_f, w) => w.player.gold >= PRECO_URNA, then: [
         { do: (w) => { w.player.gold -= PRECO_URNA; } },
@@ -440,7 +443,7 @@ function glicerioTalk(f) {
             if (w.flags.dadosVitorias >= 3) {
               w.flags.glicerioPremio = true;
               passos.push('"Três vezes. Aquele guarda que entrou no lago também tinha sorte assim, só que a gastou toda de uma vez. Leva o meu escudo velho. Eu não preciso mais dele."',
-                { item: { slot: 'escudo', rarity: 2, name: 'Escudo do Guarda do Lago', value: 9, dom: 'muralha' } });
+                { item: { slot: 'escudo', rarity: 2, name: 'Escudo do Guarda do Lago', value: 6, dom: 'muralha' } });
             }
           } else if (j < g) {
             w.player.gold -= APOSTA_DADOS;
@@ -456,13 +459,13 @@ function glicerioTalk(f) {
   ];
 }
 
-// as bigas de Cassiano: três trechos de pista, uma escolha em cada
+// as bigas de Calínico: três trechos de pista, uma escolha em cada
 export const PISTA = [
-  { aviso: 'Primeira curva, fechada, com areia solta. Cassiano abre largo para não derrapar.',
+  { aviso: 'Primeira curva, fechada, com areia solta. Calínico abre largo para não derrapar.',
     pontos: { dentro: 2, fora: 1, chicote: 0 }, ruim: 'Os cavalos tropeçam na areia com o chicote.' },
-  { aviso: 'Segunda curva. Cassiano corta por dentro e fecha a corda.',
-    pontos: { dentro: 0, fora: 2, chicote: 1 }, ruim: 'As rodas batem nas de Cassiano e a biga quase vira.' },
-  { aviso: 'A reta final, longa e lisa. Os cavalos de Cassiano espumam.',
+  { aviso: 'Segunda curva. Calínico corta por dentro e fecha a corda.',
+    pontos: { dentro: 0, fora: 2, chicote: 1 }, ruim: 'As rodas batem nas de Calínico e a biga quase vira.' },
+  { aviso: 'A reta final, longa e lisa. Os cavalos de Calínico espumam.',
     pontos: { dentro: 1, fora: 1, chicote: 2 }, ruim: '' },
 ];
 const OPCAO_PISTA = { dentro: 'Pela corda, por dentro.', fora: 'Por fora, mais largo.', chicote: 'Estalar o chicote.' };
@@ -478,14 +481,14 @@ function trecho(i, soma) {
             if (!w.flags.bigasPremio) {
               w.flags.bigasPremio = true;
               d.queue.unshift('"Ninguém me vencia desde o tempo do meu pai. Leva a couraça do auriga. Ela não pesa, e não deixa o corpo desistir."',
-                { item: { slot: 'armadura', rarity: 2, name: 'Couraça do Auriga', value: 26, dom: 'vigilia' } });
+                { item: { slot: 'armadura', rarity: 2, name: 'Couraça do Auriga', value: 40, dom: 'vigilia' } });
             } else {
               w.player.gold += PRECO_BIGA * 3;
               d.queue.unshift(`"De novo! Toma ${PRECO_BIGA * 3} denários e para de me humilhar diante do porto."`);
             }
           } }]
       : [{ do: (w) => { w.flags.bigasDerrotas = (w.flags.bigasDerrotas || 0) + 1; } },
-          'Cassiano cruza a marca primeiro e acena com o chicote.',
+          'Calínico cruza a marca primeiro e acena com o chicote.',
           '"Corrida não se ganha no braço. Se ganha olhando o que o outro faz na curva."'];
   }
   const t = PISTA[i];
@@ -495,12 +498,12 @@ function trecho(i, soma) {
   })) }];
 }
 
-function cassianoTalk(f) {
+function calinicoTalk(f) {
   return [
     f.bigasPremio
       ? '"Outra corrida, tribuno? Eu treinei. Os cavalos também."'
-      : '"Cassiano, auriga do porto. Corro bigas desde que aprendi a andar. Pagas a entrada e tentas me passar em três trechos."',
-    { ask: `Correr contra Cassiano? Entrada de ${PRECO_BIGA} denários.`, opts: [
+      : '"Calínico, auriga do porto. Corro bigas desde que aprendi a andar. Pagas a entrada e tentas me passar em três trechos."',
+    { ask: `Correr contra Calínico? Entrada de ${PRECO_BIGA} denários.`, opts: [
       { l: 'Correr.', when: (_f, w) => w.player.gold >= PRECO_BIGA, then: [
         { do: (w) => { w.player.gold -= PRECO_BIGA; } },
         ...trecho(0, 0),
@@ -577,7 +580,7 @@ const objeto = (id, tx, ty, name, object, talk, when) => ({ id, tx, ty, name, ki
 
 export const NPCS_PROFUNDIDADE = {
   silena: [
-    pessoa('zosimo', 8, 15, 'Zósimo, o das urnas', 'teodoro:150:6', zosimoTalk),
+    pessoa('eustaquio', 8, 15, 'Eustáquio, o das urnas', 'teodoro:150:6', eustaquioTalk),
     pessoa('basilio', 4, 23, 'Basílio, o cavalariço', 'teodoro:40:-4', basilioTalk),
     pessoa('estacio', 5, 31, 'Estácio, o das estrelas', 'anastacio:220:-10', estacioTalk, noite),
   ],
@@ -585,7 +588,7 @@ export const NPCS_PROFUNDIDADE = {
     pessoa('glicerio', 29, 12, 'Glicério, o veterano', 'teodoro:10:-14', glicerioTalk),
     pessoa('melania', 35, 3, 'Melânia, de capuz', 'mira:280:-20', melaniaTalk, (f) => noite(f) && !f.melaniaPresa),
   ],
-  porto_luzia: [pessoa('cassiano', 18, 9, 'Cassiano, o auriga', 'jorge:30:4', cassianoTalk)],
+  porto_luzia: [pessoa('calinico', 18, 9, 'Calínico, o auriga', 'jorge:30:4', calinicoTalk)],
   capadocia: [pessoa('cirilo', 27, 18, 'Cirilo, o pastor', 'teodoro:100:-18', ciriloTalk, noite)],
 };
 
@@ -648,7 +651,7 @@ export const PROF_QUESTS = [
     id: 'jogos', title: 'Jogos do caminho',
     stages: [
       { when: (f) => f.urnaRodada || f.dadosVitorias || f.bigasVitorias || f.bigasDerrotas,
-        text: (f) => `Urnas de Zósimo: ${f.urnaRodada || 0} de 3. Dados de Glicério: ${f.dadosVitorias || 0} vitórias. Bigas de Cassiano: ${f.bigasVitorias || 0} vitórias.` },
+        text: (f) => `Urnas de Eustáquio: ${f.urnaRodada || 0} de 3. Dados de Glicério: ${f.dadosVitorias || 0} vitórias. Bigas de Calínico: ${f.bigasVitorias || 0} vitórias.` },
     ],
   },
 ];

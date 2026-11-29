@@ -322,7 +322,7 @@ snap('diario');
 press('journal'); step(5);
 const { journalEntries } = await import('../src/quests.js');
 // as Virtudes de Jorge (F5) e as fichas de coleção e de Alvo (F8) ficam fora da contagem
-const F8_DIARIO = ['virtudes', 'alvo', 'anjo_ramo', 'pergaminhos', 'icones', 'bestiario', 'jogos'];
+const F8_DIARIO = ['virtudes', 'poco', 'alvo', 'anjo_ramo', 'pergaminhos', 'icones', 'bestiario', 'jogos'];
 const entries = journalEntries(F).filter((e) => !F8_DIARIO.includes(e.id));
 ok(entries.length === 6, `diário com 6 missões, o Prólogo incluído (tem ${entries.length})`);
 ok(entries.every((e) => e.done), `todas cumpridas: ${entries.filter((e) => !e.done).map((e) => e.id).join(', ') || 'sim'}`);
@@ -1187,7 +1187,9 @@ section('Profundidade');
   const fecha = () => { const d = w.getDialogue(); if (!d) return false; while (!d.done) d.advance(); step(2); return true; };
   const tem = (name) => P().inventory.some((it) => it.name === name);
   const rnd = Math.random;
-  const fixa = (seq) => { const q = [...seq]; Math.random = () => (q.length ? q.shift() : rnd()); };
+  // se algo do mundo gastar um sorteio antes dos dados, o último valor se repete,
+  // e o resultado (ganha, perde, empata) continua o mesmo
+  const fixa = (seq) => { const q = [...seq]; const ult = q[q.length - 1]; Math.random = () => (q.length ? q.shift() : ult); };
   const solta = () => { Math.random = rnd; };
   const limpa = () => { W.enemies.length = 0; W.projectiles.length = 0; };
   const equipa = (slot, dom) => { P().equip[slot] = { kind: 'equip', slot, rarity: 2, name: `teste ${dom}`, value: 0, dom }; P().refreshStats(); };
@@ -1317,15 +1319,15 @@ section('Profundidade');
 
   // 5. minijogos
   go('silena', 8, 16);
-  P().gold = 100; F.urnaRodada = 0; delete F.zosimoVencido;
-  talk('zosimo', 'Pagar 5 denários e escolher.', 'Abrir a urna do meio.');
+  P().gold = 100; F.urnaRodada = 0; delete F.eustaquioVencido;
+  talk('eustaquio', 'Pagar 5 denários e escolher.', 'Abrir a urna do meio.');
   ok(F.urnaRodada === 1 && P().gold === 110, `urna 1: a do meio (ouro ${P().gold})`);
-  talk('zosimo', 'Pagar 5 denários e escolher.', 'Abrir a última urna.');
+  talk('eustaquio', 'Pagar 5 denários e escolher.', 'Abrir a última urna.');
   ok(F.urnaRodada === 1 && P().gold === 105, 'urna 2: errar custa a aposta');
-  talk('zosimo', 'Pagar 5 denários e escolher.', 'Abrir a primeira urna.');
+  talk('eustaquio', 'Pagar 5 denários e escolher.', 'Abrir a primeira urna.');
   ok(F.urnaRodada === 2, 'urna 2: a primeira');
-  talk('zosimo', 'Pagar 5 denários e escolher.', 'Abrir a última urna.');
-  ok(F.zosimoVencido && tem('Pérola de Zósimo'), 'três urnas: Zósimo dá a Pérola');
+  talk('eustaquio', 'Pagar 5 denários e escolher.', 'Abrir a última urna.');
+  ok(F.eustaquioVencido && tem('Pérola de Eustáquio'), 'três urnas: Eustáquio dá a Pérola');
   // as três charadas têm uma resposta só (exatamente uma inscrição verdadeira)
   for (const [i, u] of PF.URNAS.entries()) {
     const verdade = (urna) => ({
@@ -1348,12 +1350,12 @@ section('Profundidade');
 
   go('porto_luzia', 18, 10);
   P().gold = 100; delete F.bigasPremio; F.bigasVitorias = 0; F.bigasDerrotas = 0;
-  talk('cassiano', 'Correr.', 'Estalar o chicote.', 'Estalar o chicote.', 'Estalar o chicote.');
+  talk('calinico', 'Correr.', 'Estalar o chicote.', 'Estalar o chicote.', 'Estalar o chicote.');
   ok(F.bigasDerrotas === 1 && !F.bigasVitorias, 'bigas: só chicote perde');
-  talk('cassiano', 'Correr.', 'Pela corda, por dentro.', 'Por fora, mais largo.', 'Estalar o chicote.');
+  talk('calinico', 'Correr.', 'Pela corda, por dentro.', 'Por fora, mais largo.', 'Estalar o chicote.');
   ok(F.bigasVitorias === 1 && tem('Couraça do Auriga'), 'bigas: corda, fora e chicote vence e dá a couraça');
   ok(P().gold === 80, `bigas: duas entradas pagas (${P().gold})`);
-  talk('cassiano', 'Correr.', 'Pela corda, por dentro.', 'Por fora, mais largo.', 'Estalar o chicote.');
+  talk('calinico', 'Correr.', 'Pela corda, por dentro.', 'Por fora, mais largo.', 'Estalar o chicote.');
   ok(P().gold === 100, 'bigas: vencer de novo paga trinta');
 
   // 6. dia e noite
@@ -1391,6 +1393,133 @@ section('Profundidade');
   Object.assign(F, guardaF);
   Object.assign(P(), guardaP);
   P().montado = false; P().refreshStats();
+  w.closeOverlays();
+}
+
+// ---------- F9: o Poço dos Sussurros e a Lua ----------
+section('Poço e Lua');
+{
+  const PC = await import('../src/poco.js');
+  const { GroundItem } = await import('../src/items.js');
+  const guardaF = JSON.parse(JSON.stringify(F));
+  const pl = P();
+  const guardaP = { equip: { ...pl.equip }, inventory: [...pl.inventory], gold: pl.gold, potions: pl.potions, level: pl.level, xp: pl.xp, xpNext: pl.xpNext };
+  const ate = (cond, n = 300) => { for (let i = 0; i < n && !cond(); i++) { step(3); immortal(); } return cond(); };
+  const fecha = () => { const d = w.getDialogue(); if (!d) return false; while (!d.done) d.advance(); step(2); return true; };
+  const tem = (name) => P().inventory.some((it) => it.name === name);
+
+  // as plantas: toda escada é alcançável a pé, em várias sementes
+  let alcancaveis = 0, total = 0;
+  for (const seed of [11, 2024, 77777]) {
+    for (let n = 1; n < PC.ANDARES; n++) {
+      const p = PC.planta(n, seed * 31 + n);
+      total++;
+      if (p.dist[p.escada[1] * 30 + p.escada[0]] > 0 && p.livres.length >= 10) alcancaveis++;
+    }
+  }
+  ok(alcancaveis === total, `escada alcançável e espaço para o bando em todos os andares (${alcancaveis} de ${total})`);
+  ok(PC.planta(5, 99).tiles.join() === PC.planta(5, 99).tiles.join(), 'a mesma semente dá a mesma planta');
+  ok(PC.planta(5, 99).tiles.join() !== PC.planta(5, 100).tiles.join(), 'outra semente, outra planta');
+
+  // a moça do poço só aparece depois da Paixão
+  delete F.paixaoFeita;
+  go('silena', 22, 14);
+  ok(!W.npcs.some((n) => n.id === 'moca_poco' && n.visible(F)), 'antes da Paixão ninguém guarda o poço');
+  ok(!W.map.isSolidTile(22, 13), 'a borda do poço é chão');
+  F.paixaoFeita = true;
+  go('silena', 22, 14);
+  const lvl0 = P().level, inv0 = P().inventory.length, gold0 = P().gold;
+  P().inventory.push({ kind: 'equip', slot: 'arma', rarity: 1, name: 'Espada da jornada', value: 5 });
+  talk('moca_poco', 'Descer.');
+  ok(F.pocoGuarda && P().level === 1 && !P().inventory.length && P().gold === 0, 'na descida Jorge volta ao nível 1, de mãos vazias');
+  ok(ate(() => W.mapId === 'poco_1' && !w.inTransition(), 400), `a corda leva ao andar 1 (${W.mapId})`);
+  snap('f9_andar1');
+  ok(W.enemies.length >= 4, `o andar 1 tem bando (${W.enemies.length})`);
+  ok(W.enemies.every((e) => !e.keyCarrier && !e.isBoss), 'no poço ninguém carrega chave nem é chefe da jornada');
+  ok(W.npcs.some((n) => n.id === 'corda_1'), 'a corda de subida está no andar 1');
+  // tesouro azul e vermelho
+  W.groundItems.push(new GroundItem(P().x, P().y, { kind: 'equip', slot: 'escudo', rarity: 2, name: 'Escudo do Fundo', value: 3, azul: true, dom: 'muralha' }));
+  W.groundItems.push(new GroundItem(P().x, P().y, { kind: 'equip', slot: 'arma', rarity: 1, name: 'Faca vermelha', value: 3, vermelho: true }));
+  step(10);
+  ok(tem('Escudo do Fundo') && tem('Faca vermelha'), 'Jorge pega um tesouro azul e um vermelho');
+  // o azul sobe para a superfície: no raso fica abaixo do Consagrado, no fundo chega a ele
+  const TETO = { arma: 9, escudo: 5, armadura: 62, medalha: 100 }, CONSAGRADO = { arma: 7, escudo: 4, armadura: 50, medalha: 100 };
+  ok(Object.keys(TETO).every((s) => PC.valorAzul(s, 1) <= CONSAGRADO[s] && PC.valorAzul(s, 76) <= TETO[s] && PC.valorAzul(s, 76) >= CONSAGRADO[s] - 1),
+    'o tesouro azul cresce com o andar sem passar dos melhores prêmios da superfície');
+  // a escada leva ao andar 2
+  const esc = W.portals[0];
+  P().x = (esc.x + 0.5) * 48; P().y = (esc.y + 0.5) * 48; step(3);
+  ok(ate(() => W.mapId === 'poco_2' && !w.inTransition(), 400), `a escada desce ao andar 2 (${W.mapId})`);
+  ok(F.pocoAndar === 2 && F.pocoRecorde >= 2, 'o andar e o recorde ficam anotados');
+
+  // todos os andares sobem sem erro, cada um com o seu bando
+  let comBando = 0;
+  for (let n = 3; n < PC.ANDARES; n++) {
+    go(PC.pocoId(n), 1, 1);
+    if (W.enemies.length >= 4) comBando++;
+    for (const e of W.enemies) { e.update(0.016, W); }
+  }
+  ok(comBando === PC.ANDARES - 3, `todos os andares têm bando (${comBando} de ${PC.ANDARES - 3})`);
+  // o Príncipe do andar 7 guarda a escada
+  go(PC.pocoId(7), 1, 1);
+  const pr = W.enemies.find((e) => e.principe);
+  ok(pr && pr.constructor.name === 'Amon', `andar 7: o eco de Amon (${pr?.constructor.name})`);
+  ok(W.portals[0].locked(F), 'a escada do andar 7 está guardada');
+  ok(W.npcs.some((n) => n.id === 'corda_7'), 'há corda de subida depois do Príncipe');
+  pr.takeDamage(99999, 0, 0, W); step(3);
+  ok(!W.portals[0].locked(F), 'calado o Príncipe, a escada abre');
+  ok(!F.defeated?.poco_7, 'o Príncipe do poço não marca a fossa como vencida');
+  go(PC.pocoId(14), 1, 1);
+  ok(W.enemies.find((e) => e.principe)?.constructor.name === 'Leviata', 'andar 14: o eco do Leviatã');
+  go(PC.pocoId(76), 1, 1);
+  ok(W.portals[0].to === 'lua', 'a escada do andar 76 leva à Lua');
+
+  // morrer no poço devolve Jorge à praça, com o azul e sem o vermelho
+  P().hp = 0; P().state = 'dead';
+  for (let i = 0; i < 80 && W.mapId !== 'silena'; i++) step(5);
+  ok(W.mapId === 'silena', `a morte devolve Jorge à praça (${W.mapId})`);
+  ok(P().level === lvl0 && P().gold === gold0, 'o nível e o ouro da jornada voltam');
+  ok(tem('Escudo do Fundo') && !tem('Faca vermelha') && tem('Espada da jornada'), 'o azul sobe, o vermelho fica, a bolsa antiga volta');
+  ok(!F.pocoGuarda && F.pocoUltimaSaida === 'morte', 'a guarda da jornada foi devolvida');
+  P().inventory.length = inv0;
+
+  // subir pela corda
+  const semente1 = F.pocoSemente;
+  talk('moca_poco', 'Descer.');
+  ok(F.pocoSemente === semente1 + 1, 'cada descida tem semente nova');
+  ate(() => W.mapId === 'poco_1' && !w.inTransition(), 400);
+  ok(W.enemies.length >= 4 && W.enemies.every((e) => e.alive), 'a nova descida tem andares novos, com o bando inteiro');
+  talk('corda_1', 'Subir com o que é azul.');
+  for (let i = 0; i < 80 && W.mapId !== 'silena'; i++) step(5);
+  ok(W.mapId === 'silena' && F.pocoUltimaSaida === 'subida' && P().level === lvl0, 'a corda sobe e devolve a jornada');
+
+  // a Lua
+  talk('moca_poco', 'Descer.');
+  ate(() => W.mapId === 'poco_1' && !w.inTransition(), 400);
+  go('lua', 17, 20); ate(() => !w.inTransition(), 200);
+  const dl = W.enemies.find((e) => e.constructor.name === 'DragaoLua');
+  ok(dl && dl.hpMax === 1800, 'na Lua o dragão fugido espera');
+  ok(!W.npcs.some((n) => n.id === 'lua_moca' && n.visible(F)), 'a Lua ainda não se mostra');
+  snap('f9_lua');
+  dl.takeDamage(99999, 0, 0, W);
+  ate(() => w.getDialogue(), 60);
+  ok(F.luaVencida && !!w.getDialogue(), 'vencido o dragão, a cena das pegadas');
+  fecha();
+  ok(W.npcs.some((n) => n.id === 'lua_moca' && n.visible(F)), 'a moça do poço é a Lua');
+  talk('lua_moca', 'Voltar.');
+  for (let i = 0; i < 80 && W.mapId !== 'silena'; i++) step(5);
+  ok(W.mapId === 'silena' && tem('Lança de Prata'), 'de volta a Silena com a Lança de Prata');
+  const lanca = P().inventory.find((it) => it.name === 'Lança de Prata');
+  ok(lanca?.dom === 'lua', 'a Lança de Prata traz o dom do Luar');
+  const { journalEntries } = await import('../src/quests.js');
+  ok(journalEntries(F).some((e) => e.id === 'poco' && e.text.includes('Lua')), 'o diário conta o poço e a Lua');
+  const { DONS } = await import('../src/profundidade.js');
+  ok(DONS.lua?.nome === 'Luar', 'o Luar está entre os dons');
+
+  for (const k of Object.keys(F)) delete F[k];
+  Object.assign(F, guardaF);
+  Object.assign(P(), guardaP);
+  P().refreshStats();
   w.closeOverlays();
 }
 
