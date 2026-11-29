@@ -71,8 +71,9 @@ function reinforceEntry(spear) {
 }
 
 export class Shop {
-  constructor(vendor) {
+  constructor(vendor, mult = 1) {
     this.vendor = vendor;
+    this.mult = mult; // os editos encarecem o estoque (atoii.js)
     this.tab = 0;        // 0 = comprar, 1 = vender
     this.sel = 0;
     this.msg = vendor.greeting;
@@ -85,7 +86,9 @@ export class Shop {
 
   // itens da aba de compra: estoque fixo + (se ferreiro) o serviço de reforço
   buyEntries(player) {
-    const out = this.vendor.stock ? this.vendor.stock.slice() : [];
+    const out = this.vendor.stock
+      ? this.vendor.stock.map((it) => (this.mult === 1 ? it : { ...it, price: Math.round(it.price * this.mult) }))
+      : [];
     if (this.vendor.reforge) out.push(reinforceEntry(player.spear));
     return out;
   }

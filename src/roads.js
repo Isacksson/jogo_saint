@@ -11,6 +11,10 @@ import { sfx } from './audio.js';
 
 // posições em fração do painel (x, y) — um esboço de província romana:
 // Capadócia a oeste, a costa a leste, o mosteiro nas montanhas do norte.
+// Ato II (F5): Porto, Ermo e Tesouro abrem juntos depois de Sebaste, em
+// qualquer ordem; o Jardim e Núrsia, depois das três bênçãos dessas cidades
+const trioII = (f) => !!(f.milagres?.luz && f.milagres?.jejum && f.milagres?.fogo);
+
 export const NODES = [
   {
     id: 'capadocia', name: 'Capadócia', px: 0.13, py: 0.66,
@@ -42,29 +46,29 @@ export const NODES = [
     id: 'ermo_antao', name: 'Ermo de Antão', px: 0.88, py: 0.38,
     desc: 'O deserto dos eremitas. Só loucos e santos cruzam essas areias.',
     dest: { to: 'ermo_antao', tx: 2, ty: 14 },
-    // sem o Farol de Luzia aceso, ninguém acha o caminho da costa deserta
-    unlocked: (f) => !!f.farois?.['porto_luzia:0'] || !!f.roads?.ermo_antao,
+    // Ato II: o Ermo abre com a bênção de Sebastião (ou com o Farol aceso)
+    unlocked: (f) => !!f.milagres?.setas || !!f.farois?.['porto_luzia:0'] || !!f.roads?.ermo_antao,
   },
   {
     id: 'tesouro', name: 'Distrito do Tesouro', px: 0.56, py: 0.50,
     desc: 'Os cofres do Império, guardados a sete chaves — e a sete pecados.',
     dest: { to: 'tesouro', tx: 2, ty: 14 },
-    // o Jejum de Antão sustenta a volta à Cidade Imperial
-    unlocked: (f) => !!f.milagres?.jejum || !!f.roads?.tesouro,
+    // Ato II: o Tesouro também, em qualquer ordem
+    unlocked: (f) => !!f.milagres?.setas || !!f.roads?.tesouro,
   },
   {
     id: 'jardim_ines', name: 'Vila do Jardim de Inês', px: 0.48, py: 0.80,
     desc: 'Vinhas e roseirais. Dizem que as rosas florescem fora de estação.',
     dest: { to: 'jardim_ines', tx: 2, ty: 14 },
-    // a chama de Lourenço ilumina o caminho do sul
-    unlocked: (f) => !!f.milagres?.fogo || !!f.roads?.jardim_ines,
+    // a Luz, o Jejum e o Fogo juntos abrem o caminho do sul
+    unlocked: (f) => trioII(f) || !!f.roads?.jardim_ines,
   },
   {
     id: 'nursia', name: 'Mosteiro de Núrsia', px: 0.70, py: 0.16,
     desc: 'O mosteiro na montanha, e a forja fria que espera os sete fragmentos.',
     dest: { to: 'nursia', tx: 2, ty: 14 },
-    // o Cordeiro guia a última subida da peregrinação
-    unlocked: (f) => !!f.milagres?.cordeiro || !!f.roads?.nursia,
+    // e a subida da montanha, junto com o Jardim
+    unlocked: (f) => trioII(f) || !!f.roads?.nursia,
   },
 ];
 

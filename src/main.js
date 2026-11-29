@@ -1,5 +1,6 @@
 // A Lenda Áurea: Jorge e o Dragão — boot, mundo, mapas e game loop
 
+import { ATOII_SCENES, atoIIEnter, atoIIOnBlessing, precoEdito } from './atoii.js';
 import { TILE, TILE_PX, VIEW_W, VIEW_H, T, SCALE } from './constants.js';
 import { input } from './input.js';
 import { loadAssets } from './assets.js';
@@ -342,6 +343,9 @@ function enterMap(id, tx, ty) {
   locName = def.name;
   locTime = 3.5;
 
+  // Ato II: editos, o mercador de vinho, a queda de Demétrio, Rafael
+  atoIIEnter(world, id);
+
   // a emboscada: um Cavaleiro barra a estrada adiante (GDD §2.6)
   const amb = Object.values(AMBUSHES).find((a) => a.to === id);
   if (amb && !world.flags.cavaleiros?.[amb.need]) {
@@ -431,7 +435,7 @@ function tryInteract() {
     if (npc.visible(world.flags) && npc.isNear(p)) {
       // mercadores sem roteiro próprio abrem a loja direto
       if (npc.vendor && VENDORS[npc.vendor] && !npc.def.talk) {
-        shop = new Shop(VENDORS[npc.vendor]);
+        shop = new Shop(VENDORS[npc.vendor], precoEdito(world));
         return;
       }
       startDialogue(npc);
@@ -502,7 +506,7 @@ function openPartyMenu(force = false) {
 }
 
 // cenas que o mundo dispara (o áugure vencido, o dragão domado)
-const SCENES = { augure: augureScene, dragaoDomado: dragonTamedScene, sonhoMiguel: sonhoMiguelScene };
+const SCENES = { augure: augureScene, dragaoDomado: dragonTamedScene, sonhoMiguel: sonhoMiguelScene, ...ATOII_SCENES };
 function startScene(pd) {
   dlg = new Dialogue(null, SCENES[pd.scene](world.flags), world, {
     name: pd.name, portrait: pd.sprite ? undefined : null, backdrop: pd.backdrop,
@@ -523,7 +527,7 @@ function npcSpriteFrame(name) {
 function finishDialogue(d) {
   const player = world.player;
   dlg = null;
-  if (d.openShop && VENDORS[d.openShop]) shop = new Shop(VENDORS[d.openShop]);
+  if (d.openShop && VENDORS[d.openShop]) shop = new Shop(VENDORS[d.openShop], precoEdito(world));
   // relíquias e espíritos concedem seu milagre ao fim da conversa
   if (d.grant && !world.flags.milagres?.[d.grant]) {
     world.flags.milagres = world.flags.milagres || {};
@@ -542,6 +546,7 @@ function finishDialogue(d) {
     if (inst) {
       world.fx.text(player.x, player.y - 114, `⚒ Instrumento: ${inst.name}`, '#c8a060');
     }
+    atoIIOnBlessing(world, d.grant);
   }
   // dons que não são milagres (o Anjo da Guarda de São Miguel, etc.)
   if (d.grantFlag && !world.flags[d.grantFlag]) {

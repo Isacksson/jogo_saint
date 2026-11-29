@@ -20,6 +20,7 @@
 // Cada alcova acima de uma sala só abre com um instrumento obtido mais adiante
 // ou com a ferramenta de um companheiro: volta-se a ela depois do chefe.
 
+import { VIRTUDE_GALERIA } from './atoii.js';
 import { T, TILE_PX } from './constants.js';
 import { sfx } from './audio.js';
 import { npcSprite, buildCordeiro } from './sprites.js';
@@ -77,6 +78,8 @@ function makeGaleria(cfg) {
     floor, blocks: [], heavyBlocks: [], sleepBlocks: [], lambs: [],
     plates: [], levers: [], doors: [], resets: [],
     sink: (world, x, y, t) => !!world.rule?.sink?.(x, y, t),
+    // a última porta grava a virtude contrária ao pecado (atoii.js)
+    onSolve: { [`sala${n - 1}`]: (world) => { world.flags[VIRTUDE_GALERIA[cfg.rule]] = true; } },
   };
   const npcs = [], spawns = [], treasures = [], mirages = [], anchors = [];
 

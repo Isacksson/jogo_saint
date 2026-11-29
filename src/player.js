@@ -1,5 +1,6 @@
 // Jorge: movimento, combo de espada, lança Ascalon, esquiva e Fúria Sagrada
 
+import { custoVirtude } from './atoii.js';
 import { TILE_PX, SCALE, PLAYER_SPEED } from './constants.js';
 import { input } from './input.js';
 import { buildPlayerSprites, buildFxFrames } from './sprites.js';
@@ -154,12 +155,14 @@ export class Player {
     if (this.castCd > 0) return;
     const m = MIRACLES[id];
     if (!world.flags.milagres?.[id]) return;
-    if (this.faith < m.cost) {
+    // cada virtude de Jorge barateia o milagre que lhe corresponde (atoii.js)
+    const cost = Math.round(m.cost * custoVirtude(world.flags, id));
+    if (this.faith < cost) {
       world.fx.text(this.x, this.y - 58, 'Fé insuficiente...', '#8098c0');
       this.castCd = 0.3;
       return;
     }
-    this.faith -= m.cost;
+    this.faith -= cost;
     this.castCd = 0.5;
     sfx('cast');
     m.cast(world, this);

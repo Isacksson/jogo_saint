@@ -10,6 +10,7 @@ import { SILENA, SILENA_INTERIORS, CAPADOCIA_EXTRA_NPCS, PANTANO_EXTRA_NPCS, mak
 import { PAIOL, demetrioTalk } from './grupo.js';
 import { PROLOGO_MAPS } from './prologo.js';
 import { GALLERY_MAPS } from './galerias.js';
+import { aplicarAtoII } from './atoii.js';
 
 // Fábrica das Fossas: monta a estrutura comum a todas (antecâmara, arena, alcova
 // selada com portões, escada de descida, altar, portais e o espírito do santo) e
@@ -1664,3 +1665,6 @@ export const MAP_DEFS = {
 
 // moradores de Silena que as escolhas da Fase 1 mandam para a Capadócia
 MAP_DEFS.capadocia.npcs.push(...CAPADOCIA_EXTRA_NPCS);
+
+// Ato II (Fase F5): pregoeiros por edito, escolhas das cidades e gente nova
+aplicarAtoII(MAP_DEFS);

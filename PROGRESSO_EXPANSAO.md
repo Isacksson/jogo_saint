@@ -5,10 +5,10 @@ juntou F0 e F1 (Silena). Aqui seguem F2 a F10, uma por vez, cada uma com o
 teste de fumaça ampliado, commit e push.
 
 - Branch: `claude/expansao-fases` (criada de `claude/fase-1-silena`, 3c2ba68)
-- Última fase concluída: **F4, as galerias das fossas** (hash: `git log --oneline --grep "^F4"`)
-- Teste: `CANVAS_MODULE_DIR=~/canvas-harness node tests/smoke.mjs` → 356 ok, 0 falha, 0 erro
-- Próxima fase: **F5, Ato II** (Atanásio, a queda de Demétrio, Rafael, os editos)
-- Histórico: F2 em 1546d72 (198 ok), F3 em 0e96d0e (243 ok), F4 em e8d0905 (356 ok)
+- Última fase concluída: **F5, Ato II** (hash: `git log --oneline --grep "^F5"`)
+- Teste: `CANVAS_MODULE_DIR=~/canvas-harness node tests/smoke.mjs` → 453 ok, 0 falha, 0 erro
+- Próxima fase: **F6, a Paixão em Nicomédia** (as mortes de Alexandra e de Atanásio, a coda de Antioquia)
+- Histórico: F2 em 1546d72 (198 ok), F3 em 0e96d0e (243 ok), F4 em e8d0905 (356 ok), F5 (453 ok)
 
 ## O que cada fase acrescentou
 
@@ -72,6 +72,36 @@ teste de fumaça ampliado, commit e push.
   inimigos `dormant`), `world.spawnEnemy`. `player.js`: `invertT` e o Espelho
   pela regra. `party.js`: companheiros ignoram inimigos adormecidos.
 
+### F5, o Ato II
+- `src/atoii.js`: o módulo do ato. Os editos de Diocleciano são o relógio:
+  `editoNivel` = 1 + bênçãos do Ato II (até 4). Pregoeiros de Sebaste, Porto,
+  Ermo e Tesouro leem o edito do momento e comentam a cidade; no quarto, se
+  recusam a ler. Preços das lojas sobem 10%, 20% e 35% (`precoEdito`). A
+  chegada a uma cidade anuncia o edito novo.
+- Ordem não linear (`roads.js`): as Setas abrem Porto, Ermo e Tesouro juntos;
+  Luz, Jejum e Fogo juntos abrem o Jardim e Núrsia.
+- Atanásio: depois da segunda bênção, um mercador de vinho aparece na primeira
+  cidade visitada com dois copos envenenados. Beber os dois com o sinal da cruz
+  o converte; a carta de Daciano é guardada ou queimada (`cartaDaciano`).
+- A queda de Demétrio: no Tesouro, Símaco prende Calínica e os meninos (Ápio e
+  Nilo) e Demétrio queima incenso. A volta tem três passos contados em
+  `demetrioRedencao`: socorrer a família (60 denários, ou Marcelino), levar o
+  cinto de tribuno a Cassiano e defendê-lo diante dele. Com dois ou mais,
+  `demetrioRedimido`: ele vai a Nicomédia antes de Jorge (para a F6).
+- Rafael: depois do Cordeiro, o Anjo da Guarda conta Tobias e Asmodeu
+  (paráfrase de Tobias 6 a 12) e diz o nome; comenta cada cidade uma vez.
+- Escolhas por cidade: Marcelino vai ao Tesouro ou a Silena; Caríton esconde
+  os rolos do bispo de Porto (levar ao copista Serapião no Ermo, denunciar por
+  80 denários e preço de amigo no Tesouro, ou deixar com ele, e o quarto edito
+  os queima); o Ancião de manto verde faz três atos estranhos no Ermo (calar
+  as três vezes dá o Manto Verde) e o terceiro leva aos órfãos de Porto.
+- Virtudes de Jorge (sete, de 0 a 3), derivadas do que ele fez; cada grau
+  baixa 10% a Fé do milagre correspondente. A última porta de cada galeria
+  grava a virtude contrária ao pecado (`VIRTUDE_GALERIA`).
+- Gente nova com falas por edito: Valéria e Tício (Sebaste), Nereu (Porto),
+  Eunice (Tesouro), Lívia e Bassiano (Jardim), Ambrósio e Cláudia (Núrsia).
+- Diário: cinco missões novas e a página das virtudes; a lista rola.
+
 ## Adaptações em relação ao plano
 - Jorge é o único controlado (decisão do usuário). "Sabra e Demétrio jogáveis"
   virou: lutam por IA e cada um empresta uma ferramenta pela tecla T.
@@ -83,11 +113,16 @@ teste de fumaça ampliado, commit e push.
   seis salas em vez de puzzles espalhados pela fossa, para não mexer nas arenas
   dos chefes da v0.2. Só os instrumentos já obtidos entram no caminho principal;
   o da própria fossa abre só alcovas opcionais.
+- F5: a filha de Demétrio virou dois filhos (Ápio e Nilo), porque o grupo já
+  dizia "meus meninos" e Ágata é nome da vinhateira do Jardim. O Ancião não é
+  nomeado; os três atos seguem a estrutura da história do sábio que anda com
+  um discípulo impaciente. As virtudes valem só como desconto de Fé por ora.
 - Formação de no máximo dois. Com só dois no grupo até a F5, o menu de troca
   aparece quando Atanásio entrar.
 
 ## Notas para quem continuar
 - Fases F3 a F10 estão no plano (Claude Docs 0316f5f3-a163-48f0-9c3d-687f3f76a4d6).
-- Atanásio já existe em `COMPANIONS`; falta a entrada dele (F5, as duas taças).
-- `demetrioCaiu` tira Demétrio do grupo (queda em Tesouro, F5); `atanasioMorto` (F6).
+- Para a F6: `demetrioRedimido`, `cartaDaciano`, `marcelinoDestino`,
+  `defendeuDemetrio` e `virtudes(f)` estão prontos para o julgamento em
+  Nicomédia; `atanasioMorto` tira Atanásio do grupo.
 - Ao criar sala com placas pesadas, lembre que `Beast` empaca sozinha sobre placa pesada.

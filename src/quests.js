@@ -6,6 +6,7 @@
 // vale o último cujo `when` for verdadeiro. O estágio com `done` encerra.
 
 import { VIEW_W, VIEW_H } from './constants.js';
+import { EDITOS, editoNivel, bencaosII, virtudes, demetrioRedencao } from './atoii.js';
 
 export const QUESTS = [
   {
@@ -111,7 +112,78 @@ export const QUESTS = [
         text: 'O selo do paiol se abriu sob o granito e a mula. O escudo de Marcelino saiu do entulho.' },
     ],
   },
+
+  // ---------- Ato II (Fase F5) ----------
+  {
+    id: 'editos', title: 'Os editos de Diocleciano', main: true,
+    stages: [
+      { when: (f) => bencaosII(f) >= 1,
+        text: (f) => `Cada bênção das fossas traz o edito seguinte às cidades. Já são ${editoNivel(f)} de quatro. O último: ${EDITOS[editoNivel(f)]} Os pregoeiros leem, os preços sobem, e as pessoas mudam de conversa.` },
+      { when: (f) => editoNivel(f) >= 4, done: true,
+        text: 'O quarto edito chegou a todas as cidades: todos sacrificarão, sob pena de morte. Não há mais para onde fugir. O caminho agora é Nicomédia.' },
+    ],
+  },
+  {
+    id: 'atanasio', title: 'O mercador de vinho',
+    stages: [
+      { when: (f) => !!f.atanasioLocal,
+        text: (f) => `Um mercador de vinho de barba tingida oferece dois copos de graça a Jorge, na praça de ${CIDADE[f.atanasioLocal] || 'uma cidade'}. Um vinho é mais escuro que o outro.` },
+      { when: (f) => f.atanasioNoGrupo, done: true,
+        text: (f) => `O mercador era Atanásio, o mago de Daciano, e os copos tinham veneno. Jorge bebeu os dois e nada sofreu. Atanásio converteu-se e caminha com o grupo. A carta de Daciano foi ${f.cartaDaciano === 'queimada' ? 'queimada' : 'guardada como prova'}.` },
+    ],
+  },
+  {
+    id: 'demetrio', title: 'O incenso de Demétrio', main: true,
+    stages: [
+      { when: (f) => f.demetrioCaiu,
+        text: 'No Tesouro, diante da família presa, Demétrio queimou incenso ao imperador e deixou o grupo. Está sentado junto ao muro, a oeste da praça. Calínica e os meninos perderam a casa.' },
+      { when: (f) => f.demetrioCaiu && (f.cintoComJorge || f.cintoEntregue),
+        text: (f) => `Demétrio entregou a Jorge o cinto de tribuno, para levar a Cassiano em Sebaste. ${f.familiaDemetrio === 'ajudada' ? 'A família dele já tem um teto.' : 'Calínica e os meninos ainda precisam de ajuda.'} Ele ainda pode voltar: ${demetrioRedencao(f)} de 3 passos dados.` },
+      { when: (f) => f.demetrioRedimido, done: true,
+        text: 'Demétrio decidiu ir a Nicomédia antes de Jorge, para dar diante dos irmãos de armas a resposta que não deu no Tesouro.' },
+    ],
+  },
+  {
+    id: 'escrituras', title: 'Os rolos de Porto',
+    stages: [
+      { when: (f) => f.caritonConheceu,
+        text: 'Caríton, o cambista de Porto, esconde debaixo da mesa os rolos do bispo. O segundo edito paga oitenta denários a quem os entregar.' },
+      { when: (f) => f.escriturasDestino === 'levando',
+        text: 'Jorge leva os rolos de Porto ao Ermo de Antão. O irmão Serapião, copista, vive nas celas ao sul do poço.' },
+      { when: (f) => ['salvas', 'denunciadas', 'queimadas'].includes(f.escriturasDestino), done: true,
+        text: (f) => ({
+          salvas: 'Os rolos chegaram aos copistas do Ermo. Serão três cópias de cada um, em três esconderijos.',
+          denunciadas: 'Jorge denunciou Caríton. Os rolos foram ao fogo, e o selo do prefeito abre preço de amigo no Tesouro.',
+          queimadas: 'O quarto edito chegou antes de uma decisão. Os guardas acharam o baú de Caríton e queimaram tudo no cais.',
+        })[f.escriturasDestino] },
+    ],
+  },
+  {
+    id: 'anciao', title: 'O Ancião de manto verde',
+    stages: [
+      { when: (f) => (f.ancianoAto || 0) >= 1,
+        text: 'No Ermo, um velho de manto verde aceitou que Jorge andasse com ele, desde que não perguntasse nada. Ele faz coisas estranhas. Procura-o de novo pelo deserto.' },
+      { when: (f) => f.ancianoPartiu && !f.orfaosAvisados,
+        text: 'O ancião explicou os três atos e sumiu. Sob o muro reerguido no Ermo estão as moedas de Teófilo e Ana, os órfãos que pedem esmola no cais de Porto.' },
+      { when: (f) => f.ancianoPartiu && f.orfaosAvisados, done: true,
+        text: 'Teófilo e Ana sabem do tesouro do pai. Compraram uma rede.' },
+    ],
+  },
+  {
+    id: 'virtudes', title: 'Virtudes de Jorge',
+    stages: [
+      { when: (f) => virtudes(f).some((v) => v.nivel > 0),
+        text: (f) => virtudes(f).filter((v) => v.nivel > 0)
+          .map((v) => `${v.nome} ${'✦'.repeat(v.nivel)}`).join('; ')
+          + '. Cada grau de uma virtude barateia em um décimo a Fé do milagre que lhe corresponde.' },
+    ],
+  },
 ];
+
+const CIDADE = {
+  sebaste: 'Forte Sebaste', porto_luzia: 'Porto de Luzia', ermo_antao: 'Ermo de Antão',
+  tesouro: 'Distrito do Tesouro', jardim_ines: 'Jardim de Inês', nursia: 'Núrsia',
+};
 
 export function questStage(q, flags) {
   let idx = -1;
@@ -226,8 +298,18 @@ export function renderJournal(ctx, flags, sel) {
     ctx.fillText('Nada anotado ainda.', lx, y + 80);
   }
   const s = Math.min(sel, list.length - 1);
+  // cabem 11 linhas: a lista rola junto com a seleção
+  const ROWS = 11;
+  const off = Math.max(0, Math.min(s - ROWS + 1, list.length - ROWS));
+  if (off > 0 || list.length > ROWS) {
+    ctx.font = '11px Georgia, serif';
+    ctx.fillStyle = '#7a6440';
+    if (off > 0) ctx.fillText('▲', lx + lw - 24, y + 56);
+    if (off + ROWS < list.length) ctx.fillText('▼', lx + lw - 24, y + 74 + ROWS * 30 - 12);
+  }
   list.forEach((q, i) => {
-    const ly = y + 74 + i * 30;
+    if (i < off || i >= off + ROWS) return;
+    const ly = y + 74 + (i - off) * 30;
     if (i === s) {
       ctx.fillStyle = 'rgba(138, 100, 40, 0.25)';
       ctx.fillRect(lx - 8, ly - 19, lw, 27);
@@ -250,7 +332,7 @@ export function renderJournal(ctx, flags, sel) {
     ctx.fillText(q.title, tx, y + 74);
     ctx.font = 'italic 12px Georgia, serif';
     ctx.fillStyle = '#7a6440';
-    ctx.fillText(q.done ? 'Cumprida' : q.main ? 'História principal' : 'Pedido de Silena', tx, y + 94);
+    ctx.fillText(q.done ? 'Cumprida' : q.main ? 'História principal' : q.id === 'virtudes' ? 'O que Jorge praticou' : 'Pedido do caminho', tx, y + 94);
     ctx.font = '15px Georgia, serif';
     ctx.fillStyle = '#2a1c0c';
     wrap(ctx, q.text, tw).forEach((ln, i) => ctx.fillText(ln, tx, y + 124 + i * 22));

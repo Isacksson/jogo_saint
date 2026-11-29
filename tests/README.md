@@ -15,6 +15,9 @@
 - as galerias das fossas (Fase F4): as 36 salas resolvidas uma a uma com a regra
   de cada pecado (barulho, reflexo, miragem, peso, sedução, torpor), as escolhas
   dos pobres de Lourenço e as portas abertas depois do chefe.
+- o Ato II (Fase F5): os quatro editos nos pregoeiros e nos preços, as estradas
+  em qualquer ordem, Atanásio e os dois copos, os rolos de Porto, os três atos
+  do Ancião, a queda e a volta de Demétrio, Rafael, as virtudes e o diário que rola;
 
 ## Como rodar
 

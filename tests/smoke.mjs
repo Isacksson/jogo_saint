@@ -319,7 +319,8 @@ press('journal'); step(5);
 snap('diario');
 press('journal'); step(5);
 const { journalEntries } = await import('../src/quests.js');
-const entries = journalEntries(F);
+// as Virtudes de Jorge (F5) não são missão: ficam fora da contagem
+const entries = journalEntries(F).filter((e) => e.id !== 'virtudes');
 ok(entries.length === 6, `diário com 6 missões, o Prólogo incluído (tem ${entries.length})`);
 ok(entries.every((e) => e.done), `todas cumpridas: ${entries.filter((e) => !e.done).map((e) => e.id).join(', ') || 'sim'}`);
 
@@ -711,6 +712,157 @@ section('Galerias');
   enter('galeria_gula');
   ok(doorFree(3), 'depois do chefe as portas da galeria ficam abertas');
   W.party.reviveAll(); step(2);
+}
+
+// ---------- 8b. o Ato II (Fase F5) ----------
+section('Ato II');
+{
+  const A = await import('../src/atoii.js');
+  const { NODES } = await import('../src/roads.js');
+  const { Shop, VENDORS } = await import('../src/economy.js');
+  const { roster } = await import('../src/party.js');
+  const { MIRACLES } = await import('../src/miracles.js');
+  const { journalEntries } = await import('../src/quests.js');
+  const m0 = { ...F.milagres };
+  const roads0 = F.roads;
+  const page = () => w.getDialogue()?.page?.text || '';
+  const say = (id) => { w.closeOverlays(); const d = w.talkTo(id); const t = d?.page?.text || ''; w.closeOverlays(); return t; };
+  const holds = (id, name) => P().inventory.some((it) => it.name === name);
+
+  // NPCs novos: nenhum dentro de parede, mesmo os que só aparecem depois
+  for (const hub of [...A.HUBS, 'silena']) {
+    go(hub, 3, 14);
+    const novos = [...(A.PESSOAS[hub] || [])];
+    if (A.ATANASIO_POS[hub]) novos.push({ id: `atanasio_${hub}`, tx: A.ATANASIO_POS[hub][0], ty: A.ATANASIO_POS[hub][1] });
+    if (hub === 'ermo_antao') A.ANCIAO_POS.forEach(([tx, ty], i) => novos.push({ id: `anciao@${i}`, tx, ty }));
+    for (const n of novos) ok(!W.map.isSolidTile(n.tx, n.ty), `${hub}: '${n.id}' em tile livre (${n.tx},${n.ty})`);
+  }
+
+  // o relógio dos editos: cada bênção traz o seguinte
+  F.milagres = { raio: true };
+  ok(A.editoNivel(F) === 1, 'só com o Raio vale o primeiro edito');
+  go('sebaste', 12, 14);
+  w.talkTo('pregoeiro_sebaste');
+  ok(page().includes('PRIMEIRO EDITO'), 'pregoeiro de Sebaste lê o primeiro edito');
+  F.milagres.setas = true;
+  ok(say('pregoeiro_sebaste').includes('SEGUNDO EDITO'), 'com as Setas, o segundo edito');
+  F.milagres.luz = true;
+  ok(say('pregoeiro_sebaste').includes('TERCEIRO EDITO'), 'com a Luz, o terceiro');
+  F.milagres.jejum = true;
+  ok(A.editoNivel(F) === 4, 'três bênçãos do Ato II: quarto edito');
+  ok(W.npcs.find((n) => n.id === 'pregoeiro_sebaste').getScript(W).join(' ').includes('Este eu não leio'), 'no quarto edito o pregoeiro se recusa a ler');
+  const preco = (mult) => new Shop(VENDORS.prisca, mult).buyEntries(P()).find((it) => it.id === 'potion').price;
+  ok(preco(A.precoEdito(W)) === Math.round(preco(1) * 1.35), `poção mais cara no quarto edito (${preco(1)} → ${preco(A.precoEdito(W))})`);
+  F.editoVisto = 1;
+  go('porto_luzia', 3, 14);
+  ok(F.editoVisto === 4, 'a chegada à cidade anuncia o edito novo');
+
+  // estradas: Porto, Ermo e Tesouro em qualquer ordem; Jardim e Núrsia depois das três
+  F.roads = {};
+  const aberta = (id) => NODES.find((n) => n.id === id).unlocked(F);
+  F.milagres = { raio: true, setas: true };
+  ok(aberta('porto_luzia') && aberta('ermo_antao') && aberta('tesouro'), 'as Setas abrem Porto, Ermo e Tesouro juntos');
+  ok(!aberta('jardim_ines') && !aberta('nursia'), 'Jardim e Núrsia ainda fechados');
+  F.milagres.luz = true; F.milagres.fogo = true;
+  ok(!aberta('jardim_ines'), 'falta o Jejum para o sul');
+  F.milagres.jejum = true;
+  ok(aberta('jardim_ines') && aberta('nursia'), 'Luz, Jejum e Fogo abrem Jardim e Núrsia');
+  F.roads = roads0;
+
+  // Atanásio e os dois copos
+  F.milagres = { raio: true, setas: true, luz: true };
+  delete F.atanasioLocal; F.atanasioNoGrupo = false;
+  go('porto_luzia', 3, 14);
+  ok(F.atanasioLocal === 'porto_luzia', 'depois da segunda bênção, o mercador de vinho surge na cidade');
+  talk('atanasio_porto_luzia', '"Não bebo com quem não conheço."');
+  ok(F.atanasioRecusou && !F.atanasioNoGrupo, 'recusar os copos deixa o mercador esperando');
+  talk('atanasio_porto_luzia', 'Fazer o sinal da cruz e beber os dois', 'Queimar: não quero provar nada contra ele');
+  ok(F.atanasioNoGrupo && F.cartaDaciano === 'queimada', 'Atanásio se converte e a carta é queimada');
+  ok(roster(F).includes('atanasio'), 'Atanásio entra no grupo');
+  ok(!W.npcs.find((n) => n.id === 'atanasio_porto_luzia').visible(F), 'o mercador some da praça');
+
+  // os rolos de Porto
+  talk('cariton', 'Levar os rolos aos copistas do Ermo de Antão');
+  ok(F.escriturasDestino === 'levando', 'Jorge leva os rolos de Caríton');
+  go('ermo_antao', 3, 14);
+  talk('serapiao');
+  ok(F.escriturasDestino === 'salvas' && holds(0, 'Selo dos Copistas'), 'Serapião recebe os rolos e dá o selo');
+
+  // o Ancião de manto verde
+  delete F.ancianoAto; delete F.ancianoQuestoes; delete F.ancianoPartiu;
+  talk('anciao', 'Calar e esperar.');
+  const anc = W.npcs.find((n) => n.id === 'anciao');
+  ok(F.ancianoAto === 1 && Math.floor(anc.x / 48) === A.ANCIAO_POS[1][0], 'primeiro ato: o ancião muda de lugar');
+  talk('anciao', 'Calar e esperar.');
+  talk('anciao', 'Calar e esperar.');
+  ok(F.ancianoAto === 3, 'três atos estranhos');
+  talk('anciao');
+  ok(F.ancianoPartiu && F.ancianoPaciente && holds(0, 'Manto Verde do Ancião'), 'calado três vezes: o ancião explica e deixa o manto');
+  ok(!anc.visible(F), 'o ancião some');
+  go('porto_luzia', 3, 14);
+  talk('orfaos');
+  ok(F.orfaosAvisados, 'Teófilo e Ana sabem do tesouro do pai');
+
+  // Marcelino escolhe o caminho
+  F.sebasteLivre = true; delete F.marcelinoDestino;
+  go('sebaste', 12, 14);
+  talk('marcelino', 'Ao Tesouro, ajudar o diácono Justo com os pobres');
+  ok(F.marcelinoDestino === 'tesouro', 'Marcelino vai ao Tesouro');
+  ok(!W.npcs.find((n) => n.id === 'marcelino').visible(F), 'a cela de Marcelino fica vazia');
+
+  // a queda de Demétrio
+  F.demetrioNoGrupo = true; F.demetrioCaiu = false;
+  go('tesouro', 3, 14);
+  step(3);
+  const queda = w.getDialogue();
+  ok(!!queda && queda.baseName === 'Prefeito Símaco', 'no Tesouro, o prefeito espera Demétrio');
+  if (queda) { while (!queda.done) queda.advance(); step(2); }
+  ok(F.demetrioCaiu && !roster(F).includes('demetrio'), 'Demétrio queima incenso e deixa o grupo');
+  snap('atoii_tesouro');
+  talk('demetrio_caido');
+  ok(F.cintoComJorge, 'Demétrio entrega o cinto de tribuno');
+  talk('calinica', 'Pedir a Marcelino que os esconda');
+  ok(F.familiaDemetrio === 'ajudada', 'Marcelino esconde Calínica e os meninos');
+  go('sebaste', 12, 14);
+  talk('cassiano', '"Merece. Ele caiu por amor aos filhos, não por medo de mim."');
+  ok(F.cintoEntregue && F.defendeuDemetrio === true, 'Jorge entrega o cinto e defende Demétrio');
+  ok(A.demetrioRedencao(F) === 3, 'três passos de volta para Demétrio');
+  go('tesouro', 3, 14);
+  talk('demetrio_caido');
+  ok(F.demetrioRedimido, 'Demétrio decide ir a Nicomédia antes de Jorge');
+
+  // Rafael diz o nome
+  F.anjo = true; F.rafaelRevelado = false; F.milagres.cordeiro = true;
+  go('jardim_ines', 3, 14);
+  step(3);
+  const raf = w.getDialogue();
+  ok(!!raf && raf.baseName === 'Rafael', 'depois do Cordeiro, o anjo pede a palavra');
+  if (raf) { while (!raf.done) raf.advance(); step(2); }
+  ok(F.rafaelRevelado, 'o Anjo da Guarda é Rafael');
+  go('sebaste', 12, 14);
+  ok(F.rafaelViu?.sebaste, 'Rafael comenta a cidade na chegada');
+
+  // virtudes
+  for (const fl of Object.values(A.VIRTUDE_GALERIA)) ok(F[fl], `galeria resolvida grava ${fl}`);
+  const car = A.virtudes(F).find((v) => v.id === 'caridade');
+  ok(car.nivel === 3, `Caridade no terceiro grau (${car.nivel})`);
+  P().faith = P().faithMax || 100; P().castCd = 0;
+  const f0 = P().faith;
+  P().tryCast('luz', W);
+  ok(f0 - P().faith === Math.round(MIRACLES.luz.cost * 0.7), `a Luz custa 30% menos Fé (${f0 - P().faith} de ${MIRACLES.luz.cost})`);
+
+  // o diário com as missões do Ato II, rolando
+  const ids = journalEntries(F).map((e) => e.id);
+  for (const id of ['editos', 'atanasio', 'demetrio', 'escrituras', 'anciao', 'virtudes']) ok(ids.includes(id), `diário tem '${id}'`);
+  const before = errors.length;
+  press('journal'); step(3);
+  for (let i = 0; i < ids.length; i++) { press('down'); step(1); }
+  snap('atoii_diario');
+  press('journal'); step(3);
+  ok(errors.length === before, `diário longo rola sem erro (${ids.length} entradas)`);
+
+  F.milagres = { ...m0, ...F.milagres };
+  w.closeOverlays();
 }
 
 // ---------- 9. um tempo de jogo livre ----------

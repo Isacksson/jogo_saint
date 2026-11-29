@@ -50,7 +50,7 @@ export class Angel {
       this.y = p.y - 60;
     } else if (rank > this.lastRank) {
       this.lastRank = rank;
-      world.fx.text(p.x, p.y - 78, `✝ O Anjo ascendeu: ${RANKS[rank]}!`, '#b8d8f8');
+      world.fx.text(p.x, p.y - 78, `✝ ${world.flags.rafaelRevelado ? 'Rafael' : 'O Anjo'} ascendeu: ${RANKS[rank]}!`, '#b8d8f8');
       world.fx.burst(this.x, this.y, '#d8e8ff', 22, 200);
       sfx('level');
     }
