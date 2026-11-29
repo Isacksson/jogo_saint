@@ -46,6 +46,58 @@ function talk(id, ...picks) {
   return d;
 }
 
+// ---------- 0. o Prólogo (Fase F3) ----------
+section('Prólogo');
+{
+  ok(W.mapId === 'prologo_infancia', `jornada nova começa na infância (${W.mapId})`);
+  ok(P().small, 'o menino Jorge é desenhado menor');
+  snap('prologo_aldeia');
+  talk('geroncio');
+  ok(F.infConheceu, 'o pai dá o trabalho do dia');
+  talk('nivea');
+  ok(F.infCordeiro, 'Nívea volta do riacho');
+  talk('teodulo', '"O Senhor é o meu pastor, e eu sou a ovelha fugida."');
+  ok(F.infSalmo, 'Teódulo ensina o salmo');
+  talk('geroncio');
+  ok(F.infSoldados, 'os soldados chegam quando o trabalho termina');
+  step(3);
+  ok(W.npcs.some((n) => n.id === 'centuriao' && n.visible(F)), 'o centurião está na aldeia');
+  snap('prologo_soldados');
+  talk('policronia_fora', 'Eu levo o saco do pão.');
+  ok(F.infFim && F.infEscolha === 'mae', 'a mãe foge com Jorge para Lida');
+  for (let i = 0; i < 60 && W.mapId !== 'nicomedia_prologo'; i++) step(5);
+  ok(W.mapId === 'nicomedia_prologo', `letreiro leva a Nicomédia (${W.mapId})`);
+  step(60); snap('prologo_letreiro');
+  press('interact'); step(30);
+  ok(!P().small, 'em Nicomédia Jorge é adulto');
+  ok(W.enemies.filter((e) => e.isDummy).length === 3, 'três bonecos de treino no pátio');
+  ok(W.total === 0, 'bonecos não contam como demônios');
+  const portaPal = w.MAP_DEFS.nicomedia_prologo.portals.find((p) => p.to === 'nicomedia_palacio');
+  ok(portaPal.locked(F), 'palácio fechado antes do edito');
+  for (const e of W.enemies) if (e.isDummy) e.takeDamage(999, 0, 0, W);
+  step(3);
+  ok(F.prolTreino, 'treino com Demétrio concluído');
+  talk('fausto_prol');
+  ok(F.prologoEdito, 'Fausto lê o primeiro edito');
+  ok(!portaPal.locked(F), 'palácio aberto depois do edito');
+  go('nicomedia_palacio', 8, 8);
+  talk('daciano', 'Diante do meu Deus, como sempre.');
+  ok(F.prolDaciano === 'franco', 'Daciano manda Jorge à Líbia');
+  talk('dama');
+  ok(F.prolLenco && P().inventory.some((it) => it.name === 'Lenço de Púrpura'), 'a dama de véu entrega o lenço');
+  go('nicomedia_quartel', 6, 6);
+  talk('cama');
+  step(3);
+  const sonho = w.getDialogue();
+  ok(sonho && sonho.backdrop === 'miguel', 'o sonho abre sobre o ícone de Miguel');
+  snap('prologo_sonho');
+  if (sonho) { while (!sonho.done) sonho.advance(); }
+  for (let i = 0; i < 60 && W.mapId !== 'capadocia'; i++) step(5);
+  step(60); press('interact'); step(30);
+  ok(W.mapId === 'capadocia' && F.prologoFeito, `o Prólogo termina na clareira (${W.mapId})`);
+  ok(W.npcs.some((n) => n.name === 'São Miguel Arcanjo' && n.visible(F)), 'Miguel espera na clareira');
+}
+
 // ---------- 1. todos os mapas ----------
 section('Todos os mapas carregam');
 const ids = Object.keys(w.MAP_DEFS);
@@ -268,7 +320,7 @@ snap('diario');
 press('journal'); step(5);
 const { journalEntries } = await import('../src/quests.js');
 const entries = journalEntries(F);
-ok(entries.length === 5, `diário com 5 missões (tem ${entries.length})`);
+ok(entries.length === 6, `diário com 6 missões, o Prólogo incluído (tem ${entries.length})`);
 ok(entries.every((e) => e.done), `todas cumpridas: ${entries.filter((e) => !e.done).map((e) => e.id).join(', ') || 'sim'}`);
 
 // ---------- 7. o grupo (Fase F2) ----------

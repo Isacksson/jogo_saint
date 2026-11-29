@@ -1798,3 +1798,47 @@ export class Augure extends Enemy {
     ctx.restore();
   }
 }
+
+// ---------- Boneco de palha: alvo de treino no pátio de Nicomédia (Prólogo) ----------
+// Não anda nem fere; existe para Jorge mostrar o golpe a Demétrio.
+export class Boneco extends Enemy {
+  constructor(tx, ty) {
+    super(tx, ty);
+    this.hpMax = 24;
+    this.hp = 24;
+    this.dmg = 0;
+    this.xpValue = 4;
+    this.blood = '#d8c070';
+    this.isDummy = true;
+  }
+
+  update(dt, world) {
+    this.updateCommon(dt, world);
+    // fincado no chão: o empurrão do golpe não o tira do lugar
+    this.kbX = 0; this.kbY = 0;
+  }
+
+  render(ctx, cam) {
+    const x = this.x - cam.x, y = this.y - cam.y;
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+    ctx.beginPath(); ctx.ellipse(x, y + 2, 10, 4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.save();
+    if (this.flash > 0) ctx.filter = 'brightness(2.2)';
+    ctx.fillStyle = '#6a4a2a';
+    ctx.fillRect(x - 2, y - 40, 4, 42);
+    ctx.fillRect(x - 16, y - 30, 32, 4);
+    ctx.fillStyle = '#d8c070';
+    ctx.fillRect(x - 10, y - 34, 20, 24);
+    ctx.fillStyle = '#c8a860';
+    ctx.beginPath(); ctx.arc(x, y - 42, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#8a2018';
+    ctx.fillRect(x - 6, y - 26, 12, 3);
+    ctx.restore();
+    if (this.hurtTimer > 0) {
+      ctx.fillStyle = 'rgba(10, 6, 2, 0.8)';
+      ctx.fillRect(x - 16, y - 58, 32, 5);
+      ctx.fillStyle = '#d8c070';
+      ctx.fillRect(x - 15, y - 57, 30 * (this.hp / this.hpMax), 3);
+    }
+  }
+}

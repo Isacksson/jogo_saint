@@ -12,7 +12,7 @@ import {
   Imundo, ImundoChefe, Amon, Dragao, Serpe,
   Invejoso, Leviata, Possesso, Belzebu, Mamon, Asmodeu, Belfegor,
   Carcereiro, CavaleiroGuerra, CavaleiroConquista, CavaleiroFome, Cobrador,
-  Pretendente, CavaleiroMorte, Arauto, SerpenteAntiga, SerpenteFinal, Augure,
+  Pretendente, CavaleiroMorte, Arauto, SerpenteAntiga, SerpenteFinal, Augure, Boneco,
 } from './enemies.js';
 import { initAudio, updateMusic, setMood, toggleMute, sfx } from './audio.js';
 import { Npc } from './npc.js';
@@ -36,6 +36,8 @@ import { RoomPuzzle } from './puzzles.js';
 import { augureScene, dragonTamedScene } from './silena.js';
 import { Party, restoreBroken, renderPartyHud, roster } from './party.js';
 import { partyMenu } from './grupo.js';
+import { sonhoMiguelScene } from './prologo.js';
+import { renderIcon } from './icone.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -114,7 +116,7 @@ const ENEMY_TYPES = {
   carcereiro: Carcereiro, guerra: CavaleiroGuerra, conquista: CavaleiroConquista,
   fome: CavaleiroFome, cobrador: Cobrador, pretendente: Pretendente,
   morte: CavaleiroMorte, arauto: Arauto, serpente: SerpenteAntiga,
-  serpente_final: SerpenteFinal, augure: Augure,
+  serpente_final: SerpenteFinal, augure: Augure, boneco: Boneco,
 };
 
 // os Quatro Cavaleiros emboscam a primeira viagem a cada destino (GDD §2.6):
@@ -189,6 +191,7 @@ const world = {
   puzzle: null,          // quebra-cabeça da sala atual (puzzles.js)
   party: new Party(),    // os companheiros de Jorge (party.js, Fase F2)
   pendingDialogue: null, // cena disparada pelo mundo (chefe vencido etc.)
+  pendingTravel: null,   // viagem de capítulo com letreiro (Prólogo)
 };
 // o Anjo da Guarda acompanha Jorge quando concedido (flags.anjo)
 const angel = new Angel();
@@ -272,6 +275,9 @@ function enterMap(id, tx, ty) {
   world.projectiles = [];
   world.spells = [];
   world.total = (def.spawns || []).length;
+  world.peaceText = def.peaceText || (def.interior ? 'Sob um teto, em paz' : 'Em paz... por ora');
+  // o menino Jorge do Prólogo é desenhado menor
+  world.player.small = !!def.childhood;
 
   // portões de quest já destrancados permanecem abertos
   if (GATE_QUESTS[id] && world.flags[GATE_QUESTS[id].sets]) map.openGates();
@@ -295,6 +301,10 @@ function enterMap(id, tx, ty) {
       // chefe/mini-chefe já derrotado não renasce (missão cumprida)
       if ((e.isBoss || e.keyCarrier) && world.flags.defeated?.[id]) continue;
       world.enemies.push(e);
+    }
+    // bonecos de treino (Prólogo): não contam como demônios
+    if (!world.flags.prolTreino) {
+      for (const [dx, dy] of def.dummies || []) world.enemies.push(new Boneco(dx, dy));
     }
     // tesouros de mapa: aparecem só enquanto não coletados (flag em tesouros)
     (def.treasures || []).forEach((t, i) => {
@@ -372,6 +382,7 @@ let gameState = 'title'; // title | play | ending
 let endPage = 0;         // página atual do epílogo
 let trans = null;        // transição de mapa com fade
 const FADE = 0.24;       // duração de cada metade do fade (escurecer / clarear)
+const CARD_HOLD = 6;     // tempo do letreiro de capítulo no escuro (E adianta)
 let last = performance.now();
 
 const saved = loadSave();
@@ -381,8 +392,18 @@ if (saved) {
   applyPlayer(world.player, saved, false);
   enterMap(saved.mapId || 'capadocia', Math.floor(saved.x / TILE_PX), Math.floor(saved.y / TILE_PX));
   world.fx.text(world.player.x, world.player.y - 60, 'Jornada restaurada', '#e8dcb8');
+  // saves de antes do Prólogo (e todo save, que só se faz em altar) já passaram dele
+  world.flags.prologoFeito = true;
 } else {
-  world.player = new Player(13, 20);
+  // jornada nova: começa na infância de Jorge (Prólogo, Fase F3)
+  world.player = new Player(5, 12);
+  enterMap('prologo_infancia', 10, 12);
+}
+
+// pular o Prólogo na tela de título (Esc): direto para a clareira e o Arcanjo
+function skipPrologue() {
+  world.flags.prologoFeito = true;
+  world.flags.prolSonho = true;
   enterMap('capadocia', 13, 20);
 }
 
@@ -462,12 +483,16 @@ function openPartyMenu(force = false) {
 }
 
 // cenas que o mundo dispara (o áugure vencido, o dragão domado)
-const SCENES = { augure: augureScene, dragaoDomado: dragonTamedScene };
+const SCENES = { augure: augureScene, dragaoDomado: dragonTamedScene, sonhoMiguel: sonhoMiguelScene };
 function startScene(pd) {
   dlg = new Dialogue(null, SCENES[pd.scene](world.flags), world, {
-    name: pd.name, portrait: pd.sprite ? undefined : null,
+    name: pd.name, portrait: pd.sprite ? undefined : null, backdrop: pd.backdrop,
   });
-  if (pd.sprite) dlg.basePortrait = npcSpriteFrame(pd.sprite);
+  if (pd.sprite) {
+    dlg.basePortrait = npcSpriteFrame(pd.sprite);
+    // a primeira fala já foi montada: ganha o retrato também
+    if (dlg.page && dlg.page.ask === undefined && dlg.page.name === dlg.baseName) dlg.page.portrait = dlg.basePortrait;
+  }
   if (dlg.done) finishDialogue(dlg);
 }
 
@@ -1064,6 +1089,25 @@ function renderEnding() {
 }
 
 // tela de título
+// o letreiro de capítulo: linhas que surgem uma a uma no escuro
+function renderCard(lines, t, hold) {
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.font = 'italic 20px Georgia, serif';
+  const y0 = VIEW_H / 2 - (lines.length - 1) * 16;
+  lines.forEach((ln, i) => {
+    const a = Math.max(0, Math.min(1, (t - i * 0.7) / 0.6)) * Math.min(1, (hold - t) / 0.4);
+    ctx.globalAlpha = Math.max(0, a);
+    ctx.fillStyle = '#e8dcb8';
+    ctx.fillText(ln, VIEW_W / 2, y0 + i * 32);
+  });
+  ctx.globalAlpha = Math.min(1, Math.max(0, t - 1.5)) * 0.6;
+  ctx.font = '12px Georgia, serif';
+  ctx.fillStyle = '#9a8a62';
+  ctx.fillText('E — continuar', VIEW_W / 2, VIEW_H - 40);
+  ctx.restore();
+}
+
 function renderTitleScreen() {
   ctx.fillStyle = '#0c0a08';
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
@@ -1092,6 +1136,11 @@ function renderTitleScreen() {
   ctx.font = 'bold 18px Georgia, serif';
   ctx.fillText(saved ? 'ENTER — continuar a jornada' : 'ENTER — começar a jornada', VIEW_W / 2, 330);
   ctx.globalAlpha = 1;
+  if (!saved) {
+    ctx.fillStyle = '#9a8a62';
+    ctx.font = 'italic 13px Georgia, serif';
+    ctx.fillText('ESC — pular o prólogo', VIEW_W / 2, 356);
+  }
 
   ctx.fillStyle = '#9a8a62';
   ctx.font = '13px Georgia, serif';
@@ -1131,6 +1180,10 @@ function frame(now) {
     if (input.wasPressed('interact')) {
       gameState = 'play';
       locTime = 3.5;
+    } else if (!saved && input.wasPressed('inventory')) {
+      skipPrologue();
+      gameState = 'play';
+      locTime = 3.5;
     }
     renderTitleScreen();
     input.endFrame();
@@ -1163,13 +1216,16 @@ function frame(now) {
     if (input.wasPressed('down')) journalSel++;
   } else if (trans) {
     // transição de mapa: o jogo congela enquanto escurece e clareia;
-    // a troca acontece no ponto mais escuro, então o corte não aparece
+    // a troca acontece no ponto mais escuro, então o corte não aparece.
+    // Viagem de capítulo: no escuro fica um letreiro (E adianta)
     trans.t += dt;
+    const hold = trans.card ? CARD_HOLD : 0;
+    if (hold && trans.t > FADE + 0.8 && trans.t < FADE + hold && input.wasPressed('interact')) trans.t = FADE + hold;
     if (!trans.swapped && trans.t >= FADE) {
       enterMap(trans.to, trans.tx, trans.ty);
       trans.swapped = true;
     }
-    if (trans.t >= FADE * 2) trans = null;
+    if (trans.t >= FADE * 2 + hold) trans = null;
   } else if (roads) {
     // tela de viagem aberta: o mundo congela
     if (input.wasPressed('inventory')) roads = null;
@@ -1240,6 +1296,18 @@ function frame(now) {
     world.groundItems = world.groundItems.filter((g) => !g.dead);
     world.fx.update(dt);
     if (player.alive) checkPortals();
+    // a viagem de capítulo do Prólogo, armada pelo fim de uma conversa
+    if (world.pendingTravel && !trans && !dlg) {
+      const pt = world.pendingTravel;
+      world.pendingTravel = null;
+      trans = { t: 0, to: pt.to, tx: pt.tx, ty: pt.ty, swapped: false, card: pt.card };
+    }
+    // o treino no pátio de Nicomédia: três bonecos no chão
+    const mdef = MAP_DEFS[world.mapId];
+    if (mdef.dummies && !world.flags.prolTreino && !world.enemies.some((e) => e.isDummy && e.alive)) {
+      world.flags.prolTreino = true;
+      world.fx.text(player.x, player.y - 70, 'Demétrio: "Ainda és o melhor. Vamos à fonte, o pregoeiro chegou."', '#e8d8a0');
+    }
     // uma cena pendente (chefe vencido, besta domada) abre assim que possível
     if (world.pendingDialogue && !trans && player.alive) {
       const pd = world.pendingDialogue;
@@ -1335,13 +1403,17 @@ function frame(now) {
     journalSel = Math.min(journalSel, Math.max(0, n - 1));
   }
   if (!dlg && !shop && !invOpen && !journalOpen) renderQuestNotice(ctx, quests);
+  if (dlg?.backdrop) renderIcon(ctx, dlg.backdrop, elapsed);
   if (dlg) renderDialogueBox(ctx, dlg);
 
   // fade da transição de mapa, por cima de tudo (escurece → troca → clareia)
   if (trans) {
-    const a = trans.t < FADE ? trans.t / FADE : 1 - (trans.t - FADE) / FADE;
+    const hold = trans.card ? CARD_HOLD : 0;
+    const a = trans.t < FADE ? trans.t / FADE
+      : trans.t < FADE + hold ? 1 : 1 - (trans.t - FADE - hold) / FADE;
     ctx.fillStyle = `rgba(8, 6, 4, ${Math.max(0, Math.min(1, a))})`;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    if (trans.card && trans.t >= FADE && trans.t < FADE + hold) renderCard(trans.card, trans.t - FADE, hold);
   }
 
   input.endFrame();

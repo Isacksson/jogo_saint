@@ -9,6 +9,25 @@ import { VIEW_W, VIEW_H } from './constants.js';
 
 export const QUESTS = [
   {
+    id: 'prologo', title: 'Filho de Gerôncio', main: true,
+    stages: [
+      { when: (f) => f.infConheceu,
+        text: 'A ovelha Nívea fugiu para o riacho, a leste da aldeia. O presbítero Teódulo espera o menino Jorge na igreja para ensinar o salmo do pastor.' },
+      { when: (f) => f.infSoldados,
+        text: 'Os soldados do governador vieram buscar Gerôncio, que se recusou a sacrificar. Policrônia arruma o pão para a fuga.' },
+      { when: (f) => f.infFim,
+        text: 'Anos depois, em Nicomédia, Jorge é tribuno da guarda. Demétrio o espera no pátio de treino, a sudoeste da praça.' },
+      { when: (f) => f.prolTreino,
+        text: 'O pregoeiro Fausto vai ler um edito na fonte da praça.' },
+      { when: (f) => f.prologoEdito,
+        text: 'O primeiro edito foi lido: igrejas derrubadas, livros queimados. O governador Daciano chama Jorge ao palácio, ao norte da praça.' },
+      { when: (f) => f.prolDaciano,
+        text: 'Daciano manda Jorge à Líbia, a uma cidade chamada Silena, que tem um problema com uma besta. Antes da estrada, uma noite no quartel, a noroeste.' },
+      { when: (f) => f.prologoFeito, done: true,
+        text: 'Miguel apareceu em sonho. Jorge partiu de Nicomédia rumo à Líbia, levando o lenço de púrpura da dama de véu.' },
+    ],
+  },
+  {
     id: 'sorteio', title: 'O sorteio de Silena', main: true,
     stages: [
       { when: () => true,

@@ -38,6 +38,8 @@ export class Dialogue {
     this.baseName = opts.name || npc?.name || '';
     this.basePortrait = opts.portrait !== undefined ? opts.portrait : npc?.sprite || null;
     this.ghost = opts.ghost ?? npc?.ghost ?? false;
+    // quadro dourado por trás das falas (icone.js); o passo { backdrop } troca
+    this.backdrop = opts.backdrop || null;
     // efeitos de fim de conversa herdados do NPC (milagres, forja, anjo...)
     this.grant = npc?.grant;
     this.grantFlag = npc?.grantFlag;
@@ -76,6 +78,7 @@ export class Dialogue {
         this.pages++;
         return;
       }
+      if (st.backdrop !== undefined) this.backdrop = st.backdrop;
       if (st.set) Object.assign(w.flags, st.set);
       if (st.do) st.do(w, this);
       if (st.gold) {

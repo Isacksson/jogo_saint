@@ -8,6 +8,7 @@ import { rng } from './map.js';
 import { FRAGMENT_TOTAL, fragmentCount } from './fragments.js';
 import { SILENA, SILENA_INTERIORS, CAPADOCIA_EXTRA_NPCS, PANTANO_EXTRA_NPCS, makeInterior } from './silena.js';
 import { PAIOL, demetrioTalk } from './grupo.js';
+import { PROLOGO_MAPS } from './prologo.js';
 
 // Fábrica das Fossas: monta a estrutura comum a todas (antecâmara, arena, alcova
 // selada com portões, escada de descida, altar, portais e o espírito do santo) e
@@ -73,6 +74,9 @@ function makeFossa(cfg) {
 }
 
 export const MAP_DEFS = {
+  // ---------- o Prólogo: a infância e Nicomédia (Fase F3: prologo.js) ----------
+  ...PROLOGO_MAPS,
+
   // ---------- clareira inicial ----------
   capadocia: {
     name: 'Clareira da Capadócia',

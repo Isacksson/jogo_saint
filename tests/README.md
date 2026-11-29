@@ -2,6 +2,7 @@
 
 `smoke.mjs` roda o jogo de verdade no Node, sem navegador, e confere:
 
+- o Prólogo inteiro (infância, fuga, Nicomédia, edito, Daciano, o sonho com Miguel);
 - todos os mapas carregam sem erro e nenhum NPC nasce dentro de parede ou árvore;
 - a missão principal de Silena do começo ao fim (urna, registro do templo, rei,
   alavancas da casa do áugure, chefe Tarquício e a escolha do destino dele);

@@ -654,6 +654,10 @@ export class Player {
       ctx.translate(this.x - camera.x, this.y - camera.y - 8);
       ctx.rotate(Math.PI / 2);
       ctx.drawImage(sprite, -SPRITE_PX / 2, -SPRITE_PX / 2, SPRITE_PX, SPRITE_PX);
+    } else if (this.small) {
+      // o menino Jorge do Prólogo: o mesmo corpo, em ponto pequeno
+      const s = SPRITE_PX * 0.72;
+      ctx.drawImage(sprite, Math.round(this.x - camera.x - s / 2), Math.round(this.y - camera.y - s + this.hbH / 2), s, s);
     } else {
       ctx.drawImage(sprite, sx, sy, SPRITE_PX, SPRITE_PX);
     }

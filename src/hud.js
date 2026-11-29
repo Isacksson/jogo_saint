@@ -51,7 +51,7 @@ export function renderHud(ctx, player, world, elapsed) {
   ctx.fillRect(VIEW_W - 190, 8, 182, 44);
   ctx.fillStyle = '#e0cda0';
   ctx.fillText(
-    world.total > 0 ? `Demônios abatidos: ${world.kills} / ${world.total}` : 'Silena está em paz... por ora',
+    world.total > 0 ? `Demônios abatidos: ${world.kills} / ${world.total}` : (world.peaceText || 'Em paz... por ora'),
     VIEW_W - 16, 20
   );
   ctx.fillStyle = '#f0d060';
