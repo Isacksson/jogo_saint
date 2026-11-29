@@ -9,6 +9,7 @@ import { FRAGMENT_TOTAL, fragmentCount } from './fragments.js';
 import { SILENA, SILENA_INTERIORS, CAPADOCIA_EXTRA_NPCS, PANTANO_EXTRA_NPCS, makeInterior } from './silena.js';
 import { PAIOL, demetrioTalk } from './grupo.js';
 import { PROLOGO_MAPS } from './prologo.js';
+import { GALLERY_MAPS } from './galerias.js';
 
 // Fábrica das Fossas: monta a estrutura comum a todas (antecâmara, arena, alcova
 // selada com portões, escada de descida, altar, portais e o espírito do santo) e
@@ -37,7 +38,7 @@ function makeFossa(cfg) {
     { x: 2, y: 2, w: 1, h: 5, to: returnTo.to, tx: returnTo.tx, ty: returnTo.ty },
   ];
   if (descendTo) {
-    portals.push({ x: 30, y: 29, w: 2, h: 1, to: descendTo.to, tx: 4, ty: 3 });
+    portals.push({ x: 30, y: 29, w: 2, h: 1, to: descendTo.to, tx: descendTo.tx ?? 4, ty: descendTo.ty ?? 3 });
   }
   // entradas extras da v0.2 (ex.: o poço de Forte Sebaste na Fossa da Ira)
   if (cfg.extraPortals) portals.push(...cfg.extraPortals);
@@ -76,6 +77,9 @@ function makeFossa(cfg) {
 export const MAP_DEFS = {
   // ---------- o Prólogo: a infância e Nicomédia (Fase F3: prologo.js) ----------
   ...PROLOGO_MAPS,
+
+  // ---------- as galerias das fossas (Fase F4: galerias.js) ----------
+  ...GALLERY_MAPS,
 
   // ---------- clareira inicial ----------
   capadocia: {
@@ -382,7 +386,7 @@ export const MAP_DEFS = {
     ],
     portals: [
       { x: 14, y: 2, w: 8, h: 1, to: 'pantano', tx: 22, ty: 28 },
-      { x: 29, y: 24, w: 1, h: 2, to: 'fossa_ira', tx: 4, ty: 3 },
+      { x: 29, y: 24, w: 1, h: 2, to: 'galeria_ira', tx: 1, ty: 10 },
     ],
   },
 
@@ -491,7 +495,7 @@ export const MAP_DEFS = {
       // a caserna do meio: o paiol desabado (Fase F2)
       { x: 15, y: 8, w: 1, h: 1, to: 'sebaste_paiol', tx: 7, ty: 9, door: true },
       // Portal sudeste: fossa da Ira
-      { x: 30, y: 16, w: 3, h: 2, to: 'fossa_ira', tx: 4, ty: 3 },
+      { x: 30, y: 16, w: 3, h: 2, to: 'galeria_ira', tx: 1, ty: 10 },
     ],
   },
 
@@ -639,7 +643,7 @@ export const MAP_DEFS = {
       // Portal oeste expandido: Estradas do Império
       { x: 0, y: 12, w: 2, h: 4, roads: true },
       // Portal sudeste expandido: fossa da Inveja
-      { x: 27, y: 21, w: 3, h: 2, to: 'fossa_inveja', tx: 4, ty: 3 },
+      { x: 27, y: 21, w: 3, h: 2, to: 'galeria_inveja', tx: 1, ty: 10 },
     ],
   },
 
@@ -763,7 +767,7 @@ export const MAP_DEFS = {
       // Portal oeste expandido: Estradas do Império
       { x: 0, y: 12, w: 2, h: 4, roads: true },
       // Portal sudeste expandido: fossa da Gula
-      { x: 32, y: 17, w: 3, h: 2, to: 'fossa_gula', tx: 4, ty: 3 },
+      { x: 32, y: 17, w: 3, h: 2, to: 'galeria_gula', tx: 1, ty: 10 },
     ],
   },
 
@@ -901,7 +905,7 @@ export const MAP_DEFS = {
       // Portal oeste expandido: Estradas do Império
       { x: 0, y: 12, w: 2, h: 4, roads: true },
       // Portal norte expandido: fossa da Avareza
-      { x: 29, y: 8, w: 3, h: 2, to: 'fossa_avareza', tx: 4, ty: 3 },
+      { x: 29, y: 8, w: 3, h: 2, to: 'galeria_avareza', tx: 1, ty: 10 },
     ],
   },
 
@@ -1046,7 +1050,7 @@ export const MAP_DEFS = {
       // Portal oeste expandido: Estradas do Império
       { x: 0, y: 12, w: 2, h: 4, roads: true },
       // Portal leste expandido: fossa da Luxúria
-      { x: 32, y: 8, w: 3, h: 2, to: 'fossa_luxuria', tx: 4, ty: 3 },
+      { x: 32, y: 8, w: 3, h: 2, to: 'galeria_luxuria', tx: 1, ty: 10 },
     ],
   },
 
@@ -1163,7 +1167,7 @@ export const MAP_DEFS = {
       // Portal oeste expandido: Estradas do Império
       { x: 0, y: 12, w: 2, h: 4, roads: true },
       // Portal norte expandido: fossa da Preguiça
-      { x: 12, y: 6, w: 3, h: 2, to: 'fossa_preguica', tx: 4, ty: 3 },
+      { x: 12, y: 6, w: 3, h: 2, to: 'galeria_preguica', tx: 1, ty: 10 },
     ],
   },
 
@@ -1205,8 +1209,8 @@ export const MAP_DEFS = {
   fossa_ira: makeFossa({
     name: 'Primeira Fossa — A Ira',
     floor: T.HELLFLOOR, dark: 'hell', anteW: 8, arenaY: 19, alcoveY: 22,
-    returnTo: { to: 'catacumbas', tx: 27, ty: 24 },
-    descendTo: { to: 'fossa_inveja' },
+    returnTo: { to: 'galeria_ira', tx: 71, ty: 10 },
+    descendTo: { to: 'galeria_inveja', tx: 1, ty: 10 },
     // o poço velho de Forte Sebaste desemboca no teto da antecâmara (C1)
     extraPortals: [{ x: 5, y: 2, w: 2, h: 1, to: 'sebaste', tx: 32, ty: 19 }],
     // a saliência do tesouro, do outro lado do rio de fogo: só a Corda alcança
@@ -1250,8 +1254,8 @@ export const MAP_DEFS = {
   fossa_inveja: makeFossa({
     name: 'Segunda Fossa — A Inveja',
     floor: T.ENVYFLOOR, dark: 'torch', arenaY: 20, alcoveY: 22,
-    returnTo: { to: 'fossa_ira', tx: 30, ty: 27 },
-    descendTo: { to: 'fossa_gula' },
+    returnTo: { to: 'galeria_inveja', tx: 71, ty: 10 },
+    descendTo: { to: 'galeria_gula', tx: 1, ty: 10 },
     // o porão do armazém velho do Porto desemboca no teto da antecâmara (C2)
     extraPortals: [{ x: 5, y: 2, w: 2, h: 1, to: 'porto_luzia', tx: 26, ty: 22 }],
     // a saliência do tesouro, além do charco de cobiça: só a Corda alcança
@@ -1297,8 +1301,8 @@ export const MAP_DEFS = {
   fossa_gula: makeFossa({
     name: 'Terceira Fossa — A Gula',
     floor: T.FEASTFLOOR, dark: 'hell', arenaY: 19, alcoveY: 21,
-    returnTo: { to: 'fossa_inveja', tx: 30, ty: 27 },
-    descendTo: { to: 'fossa_avareza' },
+    returnTo: { to: 'galeria_gula', tx: 71, ty: 10 },
+    descendTo: { to: 'galeria_avareza', tx: 1, ty: 10 },
     // o poço do banquete do Ermo desemboca no teto da antecâmara (C3)
     extraPortals: [{ x: 5, y: 2, w: 2, h: 1, to: 'ermo_antao', tx: 33, ty: 17 }],
     // a despensa isolada além do fogo: só a Corda alcança
@@ -1346,8 +1350,8 @@ export const MAP_DEFS = {
   fossa_avareza: makeFossa({
     name: 'Quarta Fossa — A Avareza',
     floor: T.TREASURE, dark: 'torch', arenaY: 20, alcoveY: 22,
-    returnTo: { to: 'fossa_gula', tx: 30, ty: 26 },
-    descendTo: { to: 'fossa_luxuria' },
+    returnTo: { to: 'galeria_avareza', tx: 71, ty: 10 },
+    descendTo: { to: 'galeria_luxuria', tx: 1, ty: 10 },
     // a fenda sob o Cofre Grande desemboca no teto da antecâmara (C4)
     extraPortals: [{ x: 5, y: 2, w: 2, h: 1, to: 'tesouro', tx: 28, ty: 16 }],
     // a casa-forte selada a peso e contrapeso: só a Balança de Lourenço abre
@@ -1399,8 +1403,8 @@ export const MAP_DEFS = {
   fossa_luxuria: makeFossa({
     name: 'Quinta Fossa — A Luxúria',
     floor: T.ROSEFLOOR, dark: 'hell', arenaY: 19, alcoveY: 22,
-    returnTo: { to: 'fossa_avareza', tx: 30, ty: 27 },
-    descendTo: { to: 'fossa_preguica' },
+    returnTo: { to: 'galeria_luxuria', tx: 71, ty: 10 },
+    descendTo: { to: 'galeria_preguica', tx: 1, ty: 10 },
     // o poço do roseiral desemboca no teto da antecâmara (C5)
     extraPortals: [{ x: 5, y: 2, w: 2, h: 1, to: 'jardim_ines', tx: 33, ty: 15 }],
     // a porta de sebes vivas que só se abre a algo puro: a Grinalda de Inês
@@ -1455,7 +1459,7 @@ export const MAP_DEFS = {
   fossa_preguica: makeFossa({
     name: 'Sexta Fossa — A Preguiça',
     floor: T.SLOTHFLOOR, dark: 'torch', arenaY: 19, alcoveY: 22,
-    returnTo: { to: 'fossa_luxuria', tx: 30, ty: 27 },
+    returnTo: { to: 'galeria_preguica', tx: 71, ty: 10 },
     descendTo: null, // última fossa: sem descida
     // a cripta do mosteiro desemboca no teto da antecâmara (C6)
     extraPortals: [{ x: 5, y: 2, w: 2, h: 1, to: 'nursia', tx: 13, ty: 9 }],

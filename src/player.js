@@ -74,6 +74,7 @@ export class Player {
     this.castCd = 0;
     this.shieldT = 0; // Jejum que Fortalece
     this.ropeCd = 0;  // Corda de Sebastião
+    this.invertT = 0; // vozes da Galeria da Luxúria: passos trocados
     this.grapple = null;
   }
 
@@ -185,6 +186,7 @@ export class Player {
     this.castCd = Math.max(0, this.castCd - dt);
     this.shieldT = Math.max(0, this.shieldT - dt);
     this.ropeCd = Math.max(0, this.ropeCd - dt);
+    this.invertT = Math.max(0, this.invertT - dt);
 
     // a Fé se recompõe devagar
     this.faith = Math.min(this.faithMax, this.faith + 2.5 * dt);
@@ -243,6 +245,7 @@ export class Player {
     if (input.isHeld('down')) dy += 1;
     if (input.isHeld('left')) dx -= 1;
     if (input.isHeld('right')) dx += 1;
+    if (this.invertT > 0) { dx = -dx; dy = -dy; }
 
     this.moving = dx !== 0 || dy !== 0;
 
@@ -378,6 +381,9 @@ export class Player {
     const temGrinalda = hasInstrument(world.flags, 'grinalda');
     const temCirio = hasInstrument(world.flags, 'cirio');
     if (!temCorda && !temEspelho && !temCajado && !temBalanca && !temGrinalda && !temCirio) return;
+
+    // 0) a regra da galeria (o Espelho que revela a fumaça na Gula)
+    if (world.rule?.instrument?.(world)) { this.ropeCd = 0.6; return; }
 
     // 1) um mecanismo adormecido (pira, sino...): o instrumento certo o desperta
     for (const b of world.beacons || []) {

@@ -541,6 +541,72 @@ function tileRune() {
   return c;
 }
 
+// abismo: negro com bordas de rocha que somem no fundo
+function tileChasm() {
+  const c = makeCanvas();
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#050304';
+  ctx.fillRect(0, 0, TILE, TILE);
+  ctx.fillStyle = '#140c0a';
+  ctx.fillRect(0, 0, TILE, 2);
+  ctx.fillStyle = '#0c0706';
+  ctx.fillRect(0, 2, TILE, 2);
+  ctx.fillStyle = '#2a1a10';
+  for (const [x, y] of [[3, 7], [11, 10], [6, 13]]) ctx.fillRect(x, y, 1, 1);
+  return c;
+}
+
+// ponte de tábuas sobre o abismo, presa por cordas
+function tileBridge() {
+  const c = makeCanvas();
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#050304';
+  ctx.fillRect(0, 0, TILE, TILE);
+  ctx.fillStyle = '#7a5630';
+  for (let y = 1; y < TILE; y += 4) ctx.fillRect(2, y, 12, 3);
+  ctx.fillStyle = '#4e3418';
+  for (let y = 1; y < TILE; y += 4) ctx.fillRect(2, y + 2, 12, 1);
+  ctx.fillStyle = '#c8b080';
+  ctx.fillRect(1, 0, 1, TILE);
+  ctx.fillRect(14, 0, 1, TILE);
+  return c;
+}
+
+// pétalas de rosa caídas sobre a pedra rosada
+function tilePetals(v) {
+  const c = makeCanvas();
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = v ? '#6a3a44' : '#6e3c48';
+  ctx.fillRect(0, 0, TILE, TILE);
+  const pts = v ? [[2, 3], [9, 2], [5, 8], [12, 7], [3, 12], [10, 13], [7, 5]]
+    : [[4, 2], [11, 4], [2, 9], [8, 10], [13, 12], [6, 14], [9, 6]];
+  for (const [x, y] of pts) {
+    ctx.fillStyle = '#e06a8a';
+    ctx.fillRect(x, y, 2, 1);
+    ctx.fillStyle = '#f8a0b8';
+    ctx.fillRect(x, y + 1, 1, 1);
+  }
+  return c;
+}
+
+// pedra adormecida: granito musgoso com um olho fechado gravado
+function tileSleep() {
+  const c = makeCanvas();
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#24302a';
+  ctx.fillRect(0, 0, TILE, TILE);
+  ctx.fillStyle = '#5e6e5e';
+  ctx.fillRect(1, 1, 14, 13);
+  ctx.fillStyle = '#7a8a6a';
+  ctx.fillRect(1, 1, 14, 2);
+  ctx.fillStyle = '#3e5a3a';
+  ctx.fillRect(1, 11, 5, 3); ctx.fillRect(10, 2, 4, 2);
+  ctx.fillStyle = '#2a3428';
+  ctx.fillRect(4, 7, 8, 1);
+  ctx.fillRect(5, 8, 1, 1); ctx.fillRect(10, 8, 1, 1);
+  return c;
+}
+
 // Retorna { [tipoDeTile]: [frames...] } — a maioria tem 1+ variações, líquidos têm 2 fases.
 export function buildTiles() {
   const tiles = {};
@@ -566,6 +632,11 @@ export function buildTiles() {
   tiles[T.CRACK] = [tileCrack()];
   tiles[T.HEAVY] = [tileHeavy()];
   tiles[T.RUNE] = [tileRune()];
+  tiles[T.CHASM] = [tileChasm()];
+  tiles[T.BRIDGE] = [tileBridge()];
+  tiles[T.PETALS] = [tilePetals(0), tilePetals(1)];
+  tiles[T.SLEEP] = [tileSleep()];
+  tiles[T.LAMB] = [roseTiles()[0]]; // o Cordeiro é desenhado por cima, pela galeria
   tiles[T.FURN] = [cut(2, 32)]; // nunca desenhado: o móvel cobre o piso base
   // nunca desenhados diretamente (viram objetos sobre um piso base),
   // mas mantidos aqui como reserva

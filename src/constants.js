@@ -46,6 +46,12 @@ export const T = {
   CRACK: 32,    // muro rachado: o Aríete de Demétrio derruba
   HEAVY: 33,    // bloco pesado: só se empurra com Demétrio no grupo
   RUNE: 34,     // selo escrito: o Grimório de Atanásio desfaz
+  // Fase 4 (galerias das fossas)
+  CHASM: 35,    // abismo sem fundo (sólido): só a ponte o atravessa
+  BRIDGE: 36,   // ponte de tábuas: não aguenta bolsa cheia (Avareza)
+  PETALS: 37,   // pétalas caídas: Jorge pisa, o Cordeiro recusa (Luxúria)
+  SLEEP: 38,    // pedra adormecida: só desliza quando o sino toca (Preguiça)
+  LAMB: 39,     // o Cordeiro da galeria, que escorrega até topar em algo
 };
 
 // Tiles que bloqueiam movimento
@@ -55,6 +61,7 @@ export const SOLID = new Set([
   T.HELLWALL, T.LAVA,
   T.IWALL, T.FURN, T.BLOCK, T.SEAL,
   T.CRACK, T.HEAVY, T.RUNE,
+  T.CHASM, T.SLEEP, T.LAMB,
 ]);
 
 export const PLAYER_SPEED = 150; // px de tela por segundo

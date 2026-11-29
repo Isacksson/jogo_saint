@@ -448,7 +448,272 @@ section('Grupo');
   ok(sv.flags.sabraNoGrupo && sv.flags.demetrioNoGrupo && sv.flags.taticas?.sabra === 'proteger', 'grupo e táticas vão no save');
 }
 
-// ---------- 8. um tempo de jogo livre ----------
+// ---------- 8. as galerias das fossas (Fase F4) ----------
+section('Galerias');
+{
+  const { T } = await import('../src/constants.js');
+  // os companheiros ficam de fora: o teste mede só Jorge e as peças
+  const solo = () => { for (const m of W.party.members) m.down = true; };
+  const gx = (i, lx) => 1 + 12 * i + lx;
+  const gy = (ly) => 6 + ly;
+  const tileOfP = () => [Math.floor(P().x / 48), Math.floor(P().y / 48)];
+  const at = (i, lx, ly, n = 2) => {
+    P().x = (gx(i, lx) + 0.5) * 48; P().y = (gy(ly) + 0.5) * 48 + 6;
+    P().kbX = 0; P().kbY = 0;
+    step(n); immortal();
+  };
+  // passos de uma casa, como quem anda (o duplo da Inveja os imita)
+  const walk = (i, lx, ly, moves) => {
+    at(i, lx, ly, 3);
+    const D = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] };
+    for (const m of moves) { lx += D[m][0]; ly += D[m][1]; at(i, lx, ly, 3); }
+    return [lx, ly];
+  };
+  const path = (i, cells) => { for (const [lx, ly] of cells) at(i, lx, ly, 3); };
+  // empurra a peça da casa local (lx, ly) n vezes na direção dir
+  const shove = (i, lx, ly, dir, n = 1) => {
+    const d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir];
+    let bx = gx(i, lx), by = gy(ly);
+    for (let k = 0; k < n; k++) {
+      P().x = (bx - d[0] + 0.5) * 48; P().y = (by - d[1] + 0.5) * 48 + 6;
+      P().kbX = 0; P().kbY = 0;
+      step(1);
+      const was = W.map.get(bx + d[0], by + d[1]);
+      for (let f = 0; f < 60 && W.map.get(bx + d[0], by + d[1]) === was; f++) hold(dir, 1);
+      hold(dir, 0); step(4); immortal();
+      bx += d[0]; by += d[1];
+    }
+  };
+  const useE = () => { w.closeOverlays(); press('interact'); step(3); };
+  const open = (gid, i) => !!F.puzzles?.[`${gid}:sala${i}`];
+  const doorFree = (i) => W.map.get(gx(i, 11), gy(4)) !== T.SEAL;
+  const enter = (gid) => { go(gid, 1, 10); solo(); step(2); };
+  const clearFoes = () => { W.enemies.length = 0; };
+
+  // a ligação com o mundo: os poços descem às galerias, as galerias às fossas
+  for (const [hub, gid] of [['catacumbas', 'galeria_ira'], ['sebaste', 'galeria_ira'], ['porto_luzia', 'galeria_inveja'],
+    ['ermo_antao', 'galeria_gula'], ['tesouro', 'galeria_avareza'], ['jardim_ines', 'galeria_luxuria'], ['nursia', 'galeria_preguica']]) {
+    ok(w.MAP_DEFS[hub].portals.some((p) => p.to === gid), `${hub} desce para ${gid}`);
+  }
+  for (const s of ['ira', 'inveja', 'gula', 'avareza', 'luxuria', 'preguica']) {
+    const g = w.MAP_DEFS[`galeria_${s}`];
+    ok(g.portals.some((p) => p.to === `fossa_${s}`), `galeria_${s} leva à fossa_${s}`);
+    ok(w.MAP_DEFS[`fossa_${s}`].portals.some((p) => p.to === `galeria_${s}`), `fossa_${s} volta à galeria`);
+    ok(g.gallery.rooms.length === 6, `galeria_${s} tem seis salas`);
+  }
+  ok(w.MAP_DEFS.fossa_ira.portals.some((p) => p.to === 'galeria_inveja'), 'a escada da Ira desce à Galeria da Inveja');
+
+  // ---- Ira: o barulho ----
+  enter('galeria_ira');
+  ok(W.rule?.kind === 'ira', 'regra da Ira ativa');
+  ok(W.enemies.length > 0 && W.enemies.every((e) => e.dormant), `a guarnição dorme (${W.enemies.length})`);
+  ok(W.map.get(gx(0, 11), gy(4)) === T.SEAL, 'a primeira porta começa lacrada');
+  shove(0, 3, 4, 'right', 2);
+  ok(W.map.get(gx(0, 5), gy(4)) === T.BLOCK, 'a pedra andou duas casas');
+  at(0, 5, 7);
+  for (let k = 0; k < 8 && W.rule.noise < 100 && W.enemies.some((e) => e.dormant); k++) { press('attack'); step(22); immortal(); }
+  ok(W.enemies.some((e) => !e.dormant), 'golpes demais acordam a guarnição');
+  ok(W.map.get(gx(0, 3), gy(4)) === T.BLOCK, 'o estrondo devolve a pedra ao lugar');
+  clearFoes(); step(30);
+  shove(0, 3, 4, 'right', 4); step(3);
+  ok(open('galeria_ira', 0) && doorFree(0), 'Ira 1: pedra na laje');
+  shove(1, 5, 3, 'right', 2); shove(1, 7, 3, 'up', 2);
+  shove(1, 2, 5, 'right', 4); shove(1, 6, 5, 'down', 2); step(3);
+  ok(open('galeria_ira', 1), 'Ira 2: duas pedras, duas lajes');
+  snap('galeria_ira');
+  at(1, 3, 4); for (let k = 0; k < 30 && W.rule.noise > 0; k++) step(20);
+  at(2, 4, 3); useE();
+  ok(W.puzzle.levers['r2l1'] && W.puzzle.levers['r2l2'] && W.puzzle.levers['r2l3'] && !W.puzzle.levers['r2l4'], 'a alavanca puxa as vizinhas');
+  at(2, 6, 3); useE(); step(3);
+  ok(open('galeria_ira', 2), 'Ira 3: alavancas ligadas na ordem certa');
+  shove(3, 3, 4, 'right', 2);
+  ok(W.map.get(gx(3, 5), gy(4)) !== T.LAVA && W.map.get(gx(3, 5), gy(4)) !== T.BLOCK, 'a pedra afunda na lava e vira chão');
+  shove(3, 2, 6, 'up', 2); shove(3, 2, 4, 'right', 4);
+  at(3, 8, 4); step(3);
+  ok(open('galeria_ira', 3), 'Ira 4: a ponte de pedras');
+  shove(4, 4, 4, 'right', 1); shove(4, 5, 4, 'down', 2); step(3);
+  ok(open('galeria_ira', 4), 'Ira 5: a laje funda entre as sentinelas');
+  shove(5, 3, 4, 'right', 3); shove(5, 2, 2, 'down', 2); shove(5, 2, 4, 'right', 7); step(3);
+  ok(open('galeria_ira', 5), 'Ira 6: a última laje');
+  ok(W.portals.some((p) => p.to === 'fossa_ira'), 'saída para a arena de Amon');
+  const altar = W.altars[0];
+  ok(altar && Math.floor(altar.x / 48) === gx(0, 9), 'altar na primeira sala');
+
+  // ---- Inveja: o reflexo ----
+  enter('galeria_inveja');
+  walk(0, 0, 4, 'R');
+  ok(W.rule.dbl && W.rule.dbl.x === gx(0, 7), 'o duplo anda ao contrário');
+  walk(0, 1, 4, 'R'); step(3);
+  ok(open('galeria_inveja', 0), 'Inveja 1: Jorge e o reflexo nas lajes');
+  at(0, 9, 4, 3); walk(1, 0, 4, 'RRRURRRURDDDDDDUR'); step(3);
+  ok(open('galeria_inveja', 1), 'Inveja 2: o reflexo preso na parede');
+  at(2, 4, 1); useE(); at(2, 4, 6); useE(); step(3);
+  ok(W.rule.beamHit(2), 'o feixe chega ao olho de pedra');
+  ok(open('galeria_inveja', 2), 'Inveja 3: dois espelhos');
+  at(2, 9, 4, 3); walk(3, 0, 4, 'DDDDRRRRRRRRRLLLLUUUUURUULR'); step(3);
+  ok(open('galeria_inveja', 3), 'Inveja 4: o muro que o reflexo não contorna');
+  ok(!W.rule.beamHit(4), 'a pedra engole a luz');
+  shove(4, 4, 7, 'up', 1);
+  at(4, 7, 7); useE(); at(4, 7, 2); useE(); at(4, 4, 2); useE(); step(3);
+  ok(W.rule.beamHit(4) && open('galeria_inveja', 4), 'Inveja 5: três espelhos e a pedra fora do caminho');
+  snap('galeria_inveja');
+  at(5, 2, 0); useE(); at(4, 9, 4, 3);
+  ok(W.rule.beamHit(5), 'o feixe desce pela coluna');
+  walk(5, 0, 4, 'RRUUUURDRRDLUUDLL'); step(3);
+  ok(open('galeria_inveja', 5), 'Inveja 6: luz e reflexo juntos');
+  at(5, 9, 8); useE(); step(2);
+  ok(W.rule.mirrors[`${gx(5, 1)},${gy(0)}`] === '\\', 'a cruz devolve o espelho à posição antiga');
+  F.milagres = { ...(F.milagres || {}), luz: true };
+  at(1, 5, 0); press('corda'); step(4);
+  ok(W.map.get(gx(1, 5), 5) !== T.HELLWALL, 'o Espelho abre a alcova da segunda sala');
+
+  // ---- Gula: a miragem ----
+  enter('galeria_gula');
+  ok(!F.jejumQuebrado, 'Jorge chega em jejum');
+  const hp0 = P().hp;
+  at(0, 1, 4); at(0, 2, 4);
+  P().x = (gx(0, 3) + 0.5) * 48; P().y = (gy(3) + 0.5) * 48 + 6; step(6);
+  const [fx0] = tileOfP();
+  ok(fx0 === gx(0, 0) && P().hp < hp0, 'pisar na fumaça derruba Jorge na entrada');
+  immortal();
+  const nFoes = W.enemies.length;
+  at(0, 1, 3); at(0, 1, 2, 4);
+  ok(F.jejumQuebrado && W.enemies.length === nFoes + 2, 'comer quebra o jejum e chama dois glutões');
+  clearFoes();
+  at(0, 9, 7); at(0, 9, 8); useE(); step(2);
+  ok(!F.jejumQuebrado, 'a cruz devolve o jejum');
+  path(0, [[1, 4], [2, 4], [3, 4], [4, 4], [4, 3], [4, 2], [5, 2], [6, 2], [6, 3], [6, 4], [6, 5], [7, 5], [8, 5], [8, 4], [9, 4]]);
+  ok(open('galeria_gula', 0), 'Gula 1: o caminho firme na névoa');
+  path(1, [[0, 4], [1, 4], [2, 4], [3, 4], [3, 3], [3, 2], [3, 1], [4, 1], [5, 1], [5, 2], [5, 3], [6, 3], [7, 3], [7, 4], [7, 5], [7, 6], [7, 7], [8, 7], [9, 7], [9, 6], [9, 5], [9, 4]]);
+  ok(open('galeria_gula', 1), 'Gula 2: o labirinto da névoa');
+  shove(2, 2, 4, 'right', 2);
+  ok(!W.rule.falseSet.has(`${gx(2, 4)},${gy(4)}`), 'a pedra afunda na fumaça e vira chão');
+  shove(2, 5, 6, 'up', 2); shove(2, 5, 4, 'right', 2);
+  path(2, [[4, 4], [5, 4], [6, 4], [7, 4], [8, 4], [9, 4]]);
+  ok(open('galeria_gula', 2), 'Gula 3: chão de pedras afundadas');
+  path(3, [[0, 4], [0, 5], [0, 6], [1, 6], [2, 6], [3, 6], [3, 7], [4, 7], [5, 7], [6, 7], [6, 8], [7, 8], [8, 8], [9, 8], [10, 8], [10, 7], [10, 6], [10, 5], [10, 4], [9, 4]]);
+  ok(open('galeria_gula', 3) && !F.jejumQuebrado, 'Gula 4: o caminho de quem não come');
+  shove(4, 2, 4, 'right', 3); shove(4, 2, 6, 'up', 2); shove(4, 2, 4, 'right', 7); step(3);
+  ok(open('galeria_gula', 4), 'Gula 5: a segunda pedra chega à laje');
+  F.milagres = { ...(F.milagres || {}), luz: true };
+  at(5, 1, 4); press('corda'); step(4);
+  ok(W.rule.revealed.size > 0, 'o Espelho mostra a fumaça');
+  snap('galeria_gula');
+  path(5, [[0, 4], [0, 3], [0, 2], [1, 2], [2, 2], [3, 2], [3, 1], [3, 0], [4, 0], [5, 0], [6, 0], [6, 1], [6, 2], [7, 2], [8, 2], [8, 3], [8, 4], [8, 5],
+    [7, 5], [6, 5], [5, 5], [4, 5], [4, 6], [4, 7], [5, 7], [6, 7], [7, 7], [8, 7], [9, 7], [10, 7]]);
+  ok(open('galeria_gula', 5), 'Gula 6: o labirinto do banquete');
+
+  // ---- Avareza: o peso ----
+  enter('galeria_avareza');
+  P().gold = 80;
+  at(0, 4, 4); at(0, 5, 4, 4);
+  ok(tileOfP()[0] === gx(0, 0), 'a ponte devolve quem carrega 50 denários');
+  at(0, 2, 3); useE();
+  ok(P().gold === 0 && F.esmolaGaleria === 80, 'o cofre recebe a esmola');
+  path(0, [[4, 4], [5, 4], [6, 4], [7, 4], [8, 4]]);
+  ok(open('galeria_avareza', 0), 'Avareza 1: a ponte dos pobres');
+  at(1, 3, 1);
+  ok(P().gold === 30, 'as moedas da sala (+30)');
+  at(1, 7, 4); useE(); step(3);
+  ok(P().gold === 5 && open('galeria_avareza', 1), 'Avareza 2: um saco pesa na laje');
+  useE();
+  ok(P().gold === 30, 'o saco volta à bolsa');
+  path(2, [[3, 4], [4, 4], [5, 4], [6, 4], [7, 1]]);
+  ok(P().gold === 60, 'atravessou leve e achou mais moedas');
+  at(2, 8, 4); useE(); step(3);
+  ok(open('galeria_avareza', 2), 'Avareza 3: atravessar leve, pesar depois');
+  P().gold = 0;
+  at(3, 1, 1); at(3, 1, 5);
+  ok(P().gold === 60, 'as duas pilhas da quarta sala');
+  at(3, 2, 4); useE();
+  ok(!open('galeria_avareza', 3), 'um prato só não equilibra');
+  at(3, 5, 4); useE(); step(3);
+  ok(W.rule.pansBalanced(3) && open('galeria_avareza', 3), 'Avareza 4: os pratos iguais');
+  snap('galeria_avareza');
+  P().gold = 60;
+  at(4, 2, 4); useE();
+  at(4, 1, 1);
+  path(4, [[4, 4], [5, 4], [6, 4], [7, 4]]);
+  ok(P().gold === 30 && tileOfP()[0] === gx(4, 7), 'com a bolsa leve a ponte aguenta');
+  at(4, 8, 4); useE(); step(3);
+  ok(open('galeria_avareza', 4), 'Avareza 5: a conta certa');
+  P().gold = 0;
+  at(5, 1, 1); path(5, [[2, 4], [3, 4], [4, 4], [7, 1]]);
+  ok(P().gold === 60, 'pilhas dos dois lados');
+  at(5, 5, 4); useE(); at(5, 9, 4); useE(); step(3);
+  ok(open('galeria_avareza', 5), 'Avareza 6: o último prato');
+  at(5, 8, 7);
+  const inv0 = P().inventory.length;
+  const dado = F.esmolaGaleria;
+  talk('pobres', 'Ficai com elas');
+  ok(F.esmolaDecidida && dado >= 50 && F.esmolaPobres === dado, 'os denários ficam com os pobres');
+  ok(P().inventory.length === inv0 + 1 && P().inventory.at(-1).name === 'Óbolo da Viúva', 'a velha dá o Óbolo da Viúva');
+
+  // ---- Luxúria: a sedução ----
+  enter('galeria_luxuria');
+  shove(0, 3, 4, 'right', 1); step(3);
+  ok(W.map.get(gx(0, 8), gy(4)) === T.LAMB, 'o Cordeiro escorrega e para diante das pétalas');
+  ok(open('galeria_luxuria', 0), 'Luxúria 1: o Cordeiro na laje');
+  shove(1, 2, 2, 'down', 1);
+  ok(W.map.get(gx(1, 2), gy(6)) === T.LAMB, 'as pétalas o detêm de novo');
+  shove(1, 2, 6, 'right', 1); step(3);
+  ok(open('galeria_luxuria', 1), 'Luxúria 2: dois empurrões');
+  snap('galeria_luxuria');
+  at(2, 0, 4, 4);
+  ok(P().invertT > 0, 'as vozes trocam os passos');
+  const x0 = P().x; hold('right', 10); hold('right', 0);
+  ok(P().x < x0, 'com as vozes, a direita leva à esquerda');
+  for (let k = 0; k < 20 && P().invertT > 0; k++) step(12);
+  shove(2, 2, 2, 'right', 1); shove(2, 5, 2, 'down', 1); step(3);
+  ok(W.map.get(gx(2, 5), gy(7)) === T.LAMB && open('galeria_luxuria', 2), 'Luxúria 3: o Cordeiro desce até o muro');
+  shove(3, 2, 2, 'right', 1); at(3, 2, 6); step(3);
+  ok(open('galeria_luxuria', 3), 'Luxúria 4: o Cordeiro numa laje, Jorge na outra');
+  shove(4, 4, 7, 'left', 2); shove(4, 2, 1, 'down', 1); step(3);
+  ok(W.map.get(gx(4, 2), gy(6)) === T.LAMB && open('galeria_luxuria', 4), 'Luxúria 5: a pedra serve de muro');
+  shove(5, 1, 1, 'right', 1); shove(5, 6, 1, 'down', 1); shove(5, 6, 7, 'right', 1); step(3);
+  ok(open('galeria_luxuria', 5), 'Luxúria 6: três empurrões, três paradas');
+
+  // ---- Preguiça: o torpor ----
+  enter('galeria_preguica');
+  at(2, 5, 4, 4);
+  const m0 = W.enemies.find((e) => e.alive);
+  const mx = m0?.x, my = m0?.y;
+  step(90);
+  ok(m0 && m0.x === mx && m0.y === my, 'no torpor os possessos não se mexem');
+  hold('down', 20); hold('down', 0); hold('up', 20); hold('up', 0); step(4);
+  ok(m0 && (m0.x !== mx || m0.y !== my), 'quando Jorge anda, eles andam');
+  clearFoes();
+  shove(0, 3, 4, 'right', 1);
+  ok(W.map.get(gx(0, 3), gy(4)) === T.SLEEP, 'a pedra adormecida não cede');
+  at(0, 3, 2); useE();
+  ok(W.rule.awake(), 'o sino acorda as pedras');
+  snap('galeria_preguica');
+  shove(0, 3, 4, 'right', 4); step(3);
+  ok(open('galeria_preguica', 0), 'Preguiça 1: a pedra acordada');
+  at(1, 1, 2); useE(); shove(1, 3, 2, 'right', 4);
+  at(1, 1, 2); useE(); shove(1, 3, 6, 'right', 4); step(3);
+  ok(open('galeria_preguica', 1), 'Preguiça 2: dois toques, duas pedras');
+  at(1, 1, 2); useE();
+  ok(W.rule.rings[1] === 2, 'o sino da segunda sala só toca duas vezes');
+  at(2, 7, 8); step(3);
+  ok(open('galeria_preguica', 2), 'Preguiça 3: entre os possessos');
+  shove(3, 3, 2, 'right', 3); at(3, 9, 4); useE(); shove(3, 3, 6, 'right', 4); step(3);
+  ok(open('galeria_preguica', 3), 'Preguiça 4: um toque só');
+  at(4, 4, 3); useE(); shove(4, 2, 2, 'right', 3);
+  at(4, 4, 5); useE(); shove(4, 8, 6, 'left', 6); step(3);
+  ok(open('galeria_preguica', 4), 'Preguiça 5: dois toques, seis empurrões');
+  at(5, 2, 2); useE(); shove(5, 3, 3, 'right', 5); shove(5, 3, 5, 'right', 5); at(5, 5, 7); step(3);
+  ok(open('galeria_preguica', 5), 'Preguiça 6: a última cela');
+
+  // vencido o chefe, as portas ficam abertas para quem volta
+  F.sealsBroken = { ...(F.sealsBroken || {}), fossa_gula: true };
+  delete F.puzzles['galeria_gula:sala3'];
+  enter('galeria_gula');
+  ok(doorFree(3), 'depois do chefe as portas da galeria ficam abertas');
+  W.party.reviveAll(); step(2);
+}
+
+// ---------- 9. um tempo de jogo livre ----------
 section('Laço do jogo');
 go('silena', 22, 14);
 for (let i = 0; i < 4; i++) { hold(['right', 'down', 'left', 'up'][i], 30); immortal(); }

@@ -236,7 +236,7 @@ export class Companion {
     // os malignos que encostam ferem também os companheiros
     if (this.hitT <= 0) {
       for (const e of world.enemies) {
-        if (!e.alive || e.isNpcAlly) continue;
+        if (!e.alive || e.isNpcAlly || e.dormant) continue;
         if (Math.hypot(e.x - this.x, e.y - this.y) < 30) {
           this.takeHit(Math.max(3, (e.dmg || 8) * 0.6), world);
           this.hitT = 0.9;
@@ -280,7 +280,7 @@ export class Companion {
     const p = world.player;
     let best = null, bd = Infinity;
     for (const e of world.enemies) {
-      if (!e.alive || e.isNpcAlly) continue;
+      if (!e.alive || e.isNpcAlly || e.dormant) continue;
       const dj = Math.hypot(e.x - p.x, e.y - p.y);
       if (dj > leash) continue;
       const d = Math.hypot(e.x - this.x, e.y - this.y);

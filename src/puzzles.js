@@ -2,17 +2,24 @@
 // braseiros em ordem, portas lacradas e a cruz que recomeça a sala.
 //
 // Definição em def.puzzle de um mapa:
-//   blocks:   [[tx, ty], ...]           blocos empurráveis (T.BLOCK)
-//   heavyBlocks: [[tx, ty], ...]        blocos pesados (T.HEAVY): só com Demétrio
+//   blocks:   [[tx, ty, sala?], ...]    blocos empurráveis (T.BLOCK)
+//   heavyBlocks: [[tx, ty, sala?], ...] blocos pesados (T.HEAVY): só com Demétrio
+//   sleepBlocks: [[tx, ty, sala?], ...] pedras adormecidas (T.SLEEP): só deslizam
+//             enquanto a regra da galeria disser que estão acordadas
+//   lambs:    [[tx, ty, sala?], ...]    o Cordeiro (T.LAMB): escorrega até topar
+//             em parede, pedra ou pétalas
 //   plates:   [{ tx, ty, id, heavy }]   placa: pressionada por bloco, por Jorge,
 //             por um companheiro ou por uma criatura laçada; `heavy` só aceita
-//             bloco ou criatura
-//   levers:   [{ tx, ty, id, label }]   E alterna
+//             bloco, criatura, Cordeiro ou saco de moedas
+//   levers:   [{ tx, ty, id, label, links }]  E alterna (e as ligadas em `links`)
 //   braziers: [{ tx, ty, id, sym }]     E acende; `order` diz a sequência certa
 //   order:    ['id', ...]               errar a ordem apaga todos
 //   doors:    [{ key, tiles: [[x,y]], open(state), msg }]
 //             portas de T.SEAL; abertas, ficam abertas para sempre (flags.puzzles)
 //   reset:    [tx, ty]                  cruz de madeira: E devolve os blocos
+//   resets:   [[tx, ty, sala], ...]     cruzes que recomeçam só a sua sala
+//   sink:     (world, x, y) => bool     o bloco empurrado para (x,y) afunda nele
+//             (lava, chão falso): a casa vira chão e o bloco some
 //   onSolve:  { key: (world) => {} }    efeito extra ao abrir uma porta
 //
 // O estado vivo (blocos, chamas, alavancas) mora na sala e se perde ao recarregar
@@ -23,26 +30,59 @@ import { input } from './input.js';
 import { sfx } from './audio.js';
 
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+const OPPOSITE = { up: 'down', down: 'up', left: 'right', right: 'left' };
 const PUSH_DELAY = 0.22;
+const PIECE_KINDS = [T.BLOCK, T.HEAVY, T.SLEEP, T.LAMB];
+
+// a direção que o jogador segura, já com os passos trocados pelas vozes
+export function heldDir(player) {
+  for (const d of Object.keys(DIRS)) {
+    if (input.isHeld(d)) return player?.invertT > 0 ? OPPOSITE[d] : d;
+  }
+  return null;
+}
 
 export class RoomPuzzle {
   constructor(mapId, map, def) {
     this.mapId = mapId;
     this.map = map;
     this.def = def;
-    this.blocks = (def.blocks || []).map(([x, y]) => [x, y]);
-    this.heavy = (def.heavyBlocks || []).map(([x, y]) => [x, y]);
     this.lit = [];
     this.levers = {};
     this.pushT = 0;
     this.pushDir = null;
-    this.placeBlocks();
+    this.sunk = []; // casas de lava ou chão falso preenchidas: [x, y, tileAntigo, sala]
+    const lists = [[def.blocks, T.BLOCK], [def.heavyBlocks, T.HEAVY], [def.sleepBlocks, T.SLEEP], [def.lambs, T.LAMB]];
+    this.origin = [];
+    for (const [list, kind] of lists) {
+      for (const [x, y, room] of list || []) this.origin.push({ kind, ox: x, oy: y, room: room ?? -1 });
+    }
+    this.pieces = [];
+    this.respawn(null);
   }
 
-  placeBlocks() {
-    for (const [x, y] of this.blocks) this.map.set(x, y, T.BLOCK);
-    for (const [x, y] of this.heavy) this.map.set(x, y, T.HEAVY);
+  // recoloca as peças (todas, ou só as da sala `room`) na posição de origem
+  respawn(room) {
+    const mine = (o) => room === null || o.room === room;
+    for (const pc of this.pieces) {
+      if (!mine(pc) || pc.gone) continue;
+      this.map.set(pc.x, pc.y, this.floorAt(pc.x, pc.y));
+    }
+    for (const [x, y, old, r] of this.sunk) if (room === null || r === room) this.map.set(x, y, old);
+    this.sunk = this.sunk.filter(([, , , r]) => !(room === null || r === room));
+    this.pieces = this.pieces.filter((pc) => !mine(pc));
+    for (const o of this.origin) {
+      if (!mine(o)) continue;
+      const pc = { ...o, x: o.ox, y: o.oy, gone: false };
+      this.pieces.push(pc);
+      this.map.set(pc.x, pc.y, pc.kind);
+    }
   }
+
+  // listas de compatibilidade: posições dos blocos comuns e dos pesados
+  get blocks() { return this.pieces.filter((p) => p.kind === T.BLOCK && !p.gone).map((p) => [p.x, p.y]); }
+  get heavy() { return this.pieces.filter((p) => p.kind === T.HEAVY && !p.gone).map((p) => [p.x, p.y]); }
+  pieceAt(x, y) { return this.pieces.find((p) => !p.gone && p.x === x && p.y === y); }
 
   key(k) { return `${this.mapId}:${k}`; }
 
@@ -56,23 +96,30 @@ export class RoomPuzzle {
     }
   }
 
-  floorAt() { return this.def.floor ?? T.STONE; }
+  floorAt(x, y) { return this.def.floorAt?.(x, y) ?? this.def.floor ?? T.STONE; }
 
-  // `who` é a lista de corpos sobre o mapa: Jorge, companheiros, criaturas
+  // `who` é a lista de corpos sobre o mapa: Jorge, companheiros, criaturas,
+  // e o que a regra da galeria acrescentar (o duplo, sacos de moedas)
   plateDown(p, who) {
     const t = this.map.get(p.tx, p.ty);
-    if (t === T.BLOCK || t === T.HEAVY) return true;
+    if (PIECE_KINDS.includes(t)) return true;
     const on = (b) => Math.floor(b.x / TILE_PX) === p.tx && Math.floor(b.y / TILE_PX) === p.ty;
     const bodies = Array.isArray(who) ? who : [who];
-    // só um bloco ou uma criatura pesam o bastante numa placa pesada
-    if (p.heavy) return bodies.some((b) => b.led !== undefined && on(b));
+    // só um bloco, uma criatura ou um peso pesam o bastante numa placa pesada
+    if (p.heavy) return bodies.some((b) => (b.led !== undefined || b.heavy) && on(b));
     return bodies.some(on);
   }
 
-  state(who) {
+  bodies(world) {
+    const list = world.party ? world.party.bodies(world) : [world.player];
+    return world.rule ? list.concat(world.rule.bodies(world)) : list;
+  }
+
+  state(world) {
+    const who = this.bodies(world);
     const plates = {};
     for (const p of this.def.plates || []) plates[p.id] = this.plateDown(p, who);
-    return { plates, levers: this.levers, lit: this.lit, order: this.def.order || [] };
+    return { plates, levers: this.levers, lit: this.lit, order: this.def.order || [], world };
   }
 
   // E diante de alavanca, braseiro ou cruz; devolve true se consumiu a tecla
@@ -81,9 +128,11 @@ export class RoomPuzzle {
     const near = (o, r = 60) => Math.hypot(p.x - (o.tx + 0.5) * TILE_PX, p.y - (o.ty + 0.5) * TILE_PX) < r;
     for (const lv of this.def.levers || []) {
       if (!near(lv)) continue;
-      this.levers[lv.id] = !this.levers[lv.id];
+      for (const id of [lv.id, ...(lv.links || [])]) this.levers[id] = !this.levers[id];
       sfx('hit');
       world.fx.text(p.x, p.y - 58, this.levers[lv.id] ? 'A alavanca desce com um estalo.' : 'A alavanca volta.', '#c8b890');
+      if (lv.links?.length) world.fx.text(p.x, p.y - 76, 'As vizinhas rangem junto.', '#b8a880');
+      world.rule?.onLever?.(world, lv);
       return true;
     }
     for (const b of this.def.braziers || []) {
@@ -107,12 +156,17 @@ export class RoomPuzzle {
       return true;
     }
     if (this.def.reset && near({ tx: this.def.reset[0], ty: this.def.reset[1] })) {
-      for (const [x, y] of [...this.blocks, ...this.heavy]) this.map.set(x, y, this.floorAt(x, y));
-      this.blocks = (this.def.blocks || []).map(([x, y]) => [x, y]);
-      this.heavy = (this.def.heavyBlocks || []).map(([x, y]) => [x, y]);
-      this.placeBlocks();
+      this.respawn(null);
       this.lit = [];
       this.levers = {};
+      world.rule?.onReset?.(world, null);
+      sfx('pray');
+      world.fx.text(p.x, p.y - 58, 'Jorge reza. A sala volta a ser como era.', '#f0e0b0');
+      return true;
+    }
+    for (const [rx, ry, room] of this.def.resets || []) {
+      if (!near({ tx: rx, ty: ry })) continue;
+      this.resetRoom(world, room);
       sfx('pray');
       world.fx.text(p.x, p.y - 58, 'Jorge reza. A sala volta a ser como era.', '#f0e0b0');
       return true;
@@ -120,8 +174,17 @@ export class RoomPuzzle {
     return false;
   }
 
-  canPushInto(x, y, world) {
-    if (this.map.isSolidTile(x, y)) return false;
+  // recomeça uma sala: peças, alavancas da sala e o estado da regra
+  resetRoom(world, room) {
+    this.respawn(room);
+    for (const lv of this.def.levers || []) if (lv.room === room) delete this.levers[lv.id];
+    world.rule?.onReset?.(world, room);
+  }
+
+  canPushInto(x, y, world, kind) {
+    const t = this.map.get(x, y);
+    if (this.map.isSolidTile(x, y) && !(this.def.sink?.(world, x, y, t))) return false;
+    if (kind === T.LAMB && t === T.PETALS) return false; // o Cordeiro não pisa pétalas
     // nem sobre portais, nem sobre gente
     for (const pt of world.portals) {
       if (x >= pt.x && x < pt.x + pt.w && y >= pt.y && y < pt.y + pt.h) return false;
@@ -132,47 +195,75 @@ export class RoomPuzzle {
     for (const b of world.party?.beasts || []) {
       if (Math.floor(b.x / TILE_PX) === x && Math.floor(b.y / TILE_PX) === y) return false;
     }
+    if (world.rule?.blocksPiece?.(x, y)) return false;
+    return true;
+  }
+
+  // a peça anda uma casa; devolve true se andou
+  movePiece(pc, dx, dy, world) {
+    const nx = pc.x + dx, ny = pc.y + dy;
+    if (!this.canPushInto(nx, ny, world, pc.kind)) return false;
+    this.map.set(pc.x, pc.y, this.floorAt(pc.x, pc.y));
+    const under = this.map.get(nx, ny);
+    pc.x = nx; pc.y = ny;
+    if (this.def.sink?.(world, nx, ny, under)) {
+      // a pedra afunda na lava ou na fumaça e deixa chão firme
+      pc.gone = true;
+      this.sunk.push([nx, ny, under, pc.room]);
+      this.map.set(nx, ny, this.floorAt(nx, ny));
+      world.rule?.onSink?.(world, nx, ny, under);
+      world.fx.burst((nx + 0.5) * TILE_PX, (ny + 0.5) * TILE_PX, '#f0a050', 16, 160);
+      world.fx.text((nx + 0.5) * TILE_PX, ny * TILE_PX - 10, 'A pedra afunda e deixa chão firme.', '#e8c890');
+      return true;
+    }
+    this.map.set(nx, ny, pc.kind);
     return true;
   }
 
   update(dt, world) {
     const p = world.player;
     // empurrar: segurar a direção contra um bloco por um instante
-    let dir = null;
-    for (const d of Object.keys(DIRS)) if (input.isHeld(d)) { dir = d; break; }
+    const dir = p.state === 'normal' ? heldDir(p) : null;
     let target = null;
-    if (dir && p.state === 'normal') {
+    if (dir) {
       const [dx, dy] = DIRS[dir];
       const tx = Math.floor((p.x + dx * TILE_PX * 0.55) / TILE_PX);
       const ty = Math.floor((p.y - 6 + dy * TILE_PX * 0.45) / TILE_PX);
       const t = this.map.get(tx, ty);
-      if (t === T.BLOCK) target = [tx, ty, dx, dy, T.BLOCK];
-      else if (t === T.HEAVY) {
-        if (world.party?.has('demetrio')) target = [tx, ty, dx, dy, T.HEAVY];
-        else if (!this.heavyWarned) {
+      const pc = PIECE_KINDS.includes(t) ? this.pieceAt(tx, ty) : null;
+      if (pc && pc.kind === T.HEAVY && !world.party?.has('demetrio')) {
+        if (!this.heavyWarned) {
           this.heavyWarned = true;
           world.fx.text(p.x, p.y - 58, 'Pesado demais para um homem só. Com Demétrio ao lado, talvez.', '#c0b090');
         }
-      }
+      } else if (pc && pc.kind === T.SLEEP && !world.rule?.awake?.()) {
+        if (!this.sleepWarnT || this.sleepWarnT <= 0) {
+          this.sleepWarnT = 3;
+          world.fx.text(p.x, p.y - 58, 'A pedra dorme e não cede. Algo precisa acordá-la.', '#a8c0a0');
+        }
+      } else if (pc) target = [pc, dx, dy];
     }
+    if (this.sleepWarnT > 0) this.sleepWarnT -= dt;
     if (target && this.pushDir === dir) this.pushT += dt;
     else { this.pushT = 0; this.pushDir = target ? dir : null; }
     if (target && this.pushT >= PUSH_DELAY) {
-      const [tx, ty, dx, dy, kind] = target;
-      if (this.canPushInto(tx + dx, ty + dy, world)) {
-        this.map.set(tx, ty, this.floorAt(tx, ty));
-        this.map.set(tx + dx, ty + dy, kind);
-        const list = kind === T.HEAVY ? this.heavy : this.blocks;
-        const b = list.find(([x, y]) => x === tx && y === ty);
-        if (b) { b[0] += dx; b[1] += dy; }
-        sfx('heavy');
-        world.fx.burst((tx + dx + 0.5) * TILE_PX, (ty + dy + 1) * TILE_PX, '#a89878', 8, 80);
+      const [pc, dx, dy] = target;
+      let moved = this.movePiece(pc, dx, dy, world);
+      // o Cordeiro escorrega até topar em algo
+      if (moved && pc.kind === T.LAMB) {
+        let n = 0;
+        while (!pc.gone && n++ < 20 && this.movePiece(pc, dx, dy, world));
+      }
+      if (moved) {
+        sfx(pc.kind === T.LAMB ? 'pray' : 'heavy');
+        world.fx.burst((pc.x + 0.5) * TILE_PX, (pc.y + 1) * TILE_PX, pc.kind === T.LAMB ? '#f8e8f0' : '#a89878', 8, 80);
+        world.rule?.onPush?.(world, pc);
       }
       this.pushT = -0.15; // uma pausa entre um empurrão e outro
     }
 
     // portas: abrem quando a condição se cumpre, e então ficam abertas
-    const st = this.state(world.party ? world.party.bodies(world) : p);
+    const st = this.state(world);
     for (const d of this.def.doors || []) {
       if (this.isOpen(world.flags, d.key) || d.preopen?.(world.flags) || !d.open(st)) continue;
       world.flags.puzzles = world.flags.puzzles || {};
@@ -190,7 +281,7 @@ export class RoomPuzzle {
 
   render(ctx, cam, world, elapsed) {
     const p = world.player;
-    const st = this.state(world.party ? world.party.bodies(world) : p);
+    const st = this.state(world);
     const label = (txt, x, y) => {
       ctx.font = 'bold 12px Georgia, serif';
       ctx.textAlign = 'center';
@@ -263,8 +354,7 @@ export class RoomPuzzle {
       if (near(b) && !on) label('E — Acender', x, y - 46);
     }
 
-    if (this.def.reset) {
-      const [rx, ry] = this.def.reset;
+    for (const [rx, ry] of [...(this.def.reset ? [this.def.reset] : []), ...(this.def.resets || [])]) {
       const x = (rx + 0.5) * TILE_PX - cam.x, y = (ry + 0.5) * TILE_PX - cam.y;
       ctx.fillStyle = '#6a4a2a';
       ctx.fillRect(x - 3, y - 30, 6, 32);

@@ -11,7 +11,10 @@
 - o dragão domado, o batismo de Silena e o diário com as cinco missões cumpridas;
 - o grupo (Fase F2): Sabra e Demétrio entram, lutam sozinhos, caem e se levantam
   (poção e altar), o menu do altar grava táticas, e o paiol de Sebaste se resolve
-  com o Aríete (granito e muro rachado) e o Cinto (a mula Teimosa).
+  com o Aríete (granito e muro rachado) e o Cinto (a mula Teimosa);
+- as galerias das fossas (Fase F4): as 36 salas resolvidas uma a uma com a regra
+  de cada pecado (barulho, reflexo, miragem, peso, sedução, torpor), as escolhas
+  dos pobres de Lourenço e as portas abertas depois do chefe.
 
 ## Como rodar
 

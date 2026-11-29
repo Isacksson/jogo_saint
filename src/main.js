@@ -33,6 +33,7 @@ import { serializeWorld, applyPlayer, saveGame, loadSave } from './save.js';
 import { Dialogue, renderDialogueBox } from './dialogue.js';
 import { QuestTracker, renderQuestNotice, renderJournal } from './quests.js';
 import { RoomPuzzle } from './puzzles.js';
+import { GalleryRule } from './galerias.js';
 import { augureScene, dragonTamedScene } from './silena.js';
 import { Party, restoreBroken, renderPartyHud, roster } from './party.js';
 import { partyMenu } from './grupo.js';
@@ -98,12 +99,14 @@ function buildProps(map, def) {
 const gameMaps = {};
 const mapNpcs = {};
 const roomPuzzles = {};
+const galleryRules = {};
 
 function getMap(id) {
   if (!gameMaps[id]) {
     gameMaps[id] = new GameMap(MAP_DEFS[id]);
     mapNpcs[id] = (MAP_DEFS[id].npcs || []).map((d) => new Npc(d));
     if (MAP_DEFS[id].puzzle) roomPuzzles[id] = new RoomPuzzle(id, gameMaps[id], MAP_DEFS[id].puzzle);
+    if (MAP_DEFS[id].gallery) galleryRules[id] = new GalleryRule(id, MAP_DEFS[id], gameMaps[id]);
   }
   return gameMaps[id];
 }
@@ -189,6 +192,7 @@ const world = {
   flags: {},
   mapStates: {},
   puzzle: null,          // quebra-cabeça da sala atual (puzzles.js)
+  rule: null,            // regra do pecado da galeria atual (galerias.js, Fase F4)
   party: new Party(),    // os companheiros de Jorge (party.js, Fase F2)
   pendingDialogue: null, // cena disparada pelo mundo (chefe vencido etc.)
   pendingTravel: null,   // viagem de capítulo com letreiro (Prólogo)
@@ -208,6 +212,14 @@ window.talkTo = (id) => {
   return dlg;
 };
 window.getDialogue = () => dlg;
+// um inimigo novo no mapa atual (glutões da Gula, guarnição da Ira)
+world.spawnEnemy = (type, tx, ty) => {
+  const [fx0, fy0] = findFree(world.map, tx, ty);
+  const e = new ENEMY_TYPES[type](fx0, fy0);
+  world.enemies.push(e);
+  world.total++;
+  return e;
+};
 window.openPartyMenu = () => openPartyMenu(true);
 window.getShop = () => shop;
 window.closeOverlays = () => { dlg = null; shop = null; journalOpen = false; invOpen = false; roads = null; };
@@ -241,6 +253,7 @@ function enterMap(id, tx, ty) {
   world.portals = def.portals || [];
   world.npcs = mapNpcs[id];
   for (const n of world.npcs) n.place(world.flags);
+  world.rule = galleryRules[id] || null;
   world.puzzle = roomPuzzles[id] || null;
   world.puzzle?.restore(world.flags);
   // muros rachados e selos já desfeitos pelo grupo continuam desfeitos
@@ -315,6 +328,9 @@ function enterMap(id, tx, ty) {
       ));
     });
   }
+
+  world.total = Math.max(world.total, world.enemies.filter((e) => !e.isDummy).length);
+  world.rule?.enter(world);
 
   const [px, py] = findFree(map, tx, ty);
   world.player.x = (px + 0.5) * TILE_PX;
@@ -422,6 +438,9 @@ function tryInteract() {
       return;
     }
   }
+
+  // espelhos, cofres, sacos e sinos das galerias
+  if (world.rule?.interact(world)) return;
 
   // alavancas, braseiros e a cruz de recomeçar a sala
   if (world.puzzle?.interact(world)) return;
@@ -1281,13 +1300,20 @@ function frame(now) {
     player.update(dt, world);
     world.party.update(dt, world);
     world.puzzle?.update(dt, world);
+    world.rule?.update(dt, world);
     if (player.alive && player.state === 'normal' && input.wasPressed('interact')) tryInteract();
     if (player.alive && input.wasPressed('party')) openPartyMenu();
     if (player.alive && player.state === 'normal' && input.wasPressed('tool')) world.party.useTool(world);
     // Q com companheiro caído por perto: a poção vai para ele
     if (input.wasPressed('potion') && !world.party.tryPotionRevive(world)) player.usePotion(world);
     angel.update(dt, world);
-    for (const e of world.enemies) e.update(dt, world);
+    // o torpor da Preguiça congela os possessos; a guarnição da Ira dorme
+    const edt = world.rule ? world.rule.enemyDt(dt) : dt;
+    for (const e of world.enemies) {
+      if (e.dormant && (e.hp < e.hpMax || !e.alive)) e.dormant = false;
+      if (e.dormant) continue;
+      e.update(edt, world);
+    }
     for (const p of world.projectiles) p.update(dt, world);
     world.projectiles = world.projectiles.filter((p) => !p.dead);
     for (const s of world.spells) s.update(dt, world);
@@ -1350,6 +1376,7 @@ function frame(now) {
   renderBeacons(cam);
   renderMirages(cam);
   world.puzzle?.render(ctx, cam, world, elapsed);
+  world.rule?.render(ctx, cam, world, elapsed);
   for (const g of world.groundItems) g.render(ctx, cam);
 
   // entidades e cenografia ordenadas por Y (quem está mais ao sul desenha por cima)
@@ -1387,6 +1414,7 @@ function frame(now) {
 
   renderHud(ctx, world.player, world, elapsed);
   renderPartyHud(ctx, world.party);
+  world.rule?.renderHud(ctx, world);
   renderMiracles(ctx, world.player, world, MIRACLES);
   const boss = world.enemies.find((e) => e.isBoss && e.alive);
   if (boss && Math.hypot(boss.x - world.player.x, boss.y - world.player.y) < 620) {
