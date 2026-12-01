@@ -23,6 +23,24 @@ export class GameMap {
     this.interior = !!def.interior;          // fora das paredes, só escuridão
     this.tiles = new Uint8Array(this.w * this.h).fill(def.base ?? T.GRASS);
     def.generate(this);
+    this.abrirPortas(def.portals);
+  }
+
+  // Porta de casa desenhada em cima de telhado ou muro fica sólida e Jorge
+  // não consegue pisar nela. Toda porta vira chão: o do tile logo abaixo,
+  // se for livre, ou o piso do mapa.
+  abrirPortas(portals) {
+    if (!Array.isArray(portals)) return;
+    for (const p of portals) {
+      if (!p.door) continue;
+      for (let x = p.x; x < p.x + p.w; x++) {
+        for (let y = p.y; y < p.y + p.h; y++) {
+          if (!this.isSolidTile(x, y)) continue;
+          const abaixo = this.get(x, y + 1);
+          this.set(x, y, SOLID.has(abaixo) ? this.base : abaixo);
+        }
+      }
+    }
   }
 
   // abre todos os portões do mapa

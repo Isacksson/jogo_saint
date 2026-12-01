@@ -82,6 +82,10 @@ section('Prólogo');
   talk('fausto_prol');
   ok(F.prologoEdito, 'Fausto lê o primeiro edito');
   ok(!portaPal.locked(F), 'palácio aberto depois do edito');
+  // a pé, como o jogador: da praça, subindo até a porta do palácio
+  go('nicomedia_prologo', 19, 8);
+  for (let i = 0; i < 12 && W.mapId === 'nicomedia_prologo'; i++) hold('up', 15);
+  ok(W.mapId === 'nicomedia_palacio', `Jorge entra no palácio andando até a porta (${W.mapId})`);
   go('nicomedia_palacio', 8, 8);
   talk('daciano', 'Diante do meu Deus, como sempre.');
   ok(F.prolDaciano === 'franco', 'Daciano manda Jorge à Líbia');
@@ -1528,6 +1532,23 @@ section('Poço e Lua');
 
 // ---------- F10: revisão de texto e ponta a ponta ----------
 section('Ponta a ponta');
+{
+  // toda porta de casa precisa ser chão: porta desenhada sobre telhado ou muro
+  // deixava Jorge preso diante dela (o palácio de Nicomédia, o paiol de Sebaste)
+  const { GameMap } = await import('../src/map.js');
+  const presas = [];
+  for (const [id, def] of Object.entries(w.MAP_DEFS)) {
+    if (!Array.isArray(def.portals)) continue;
+    const m = new GameMap(def);
+    for (const pt of def.portals) {
+      if (!pt.door) continue;
+      for (let x = pt.x; x < pt.x + pt.w; x++) for (let y = pt.y; y < pt.y + pt.h; y++) {
+        if (m.isSolidTile(x, y)) presas.push(`${id}->${pt.to} (${x},${y})`);
+      }
+    }
+  }
+  ok(!presas.length, `nenhuma porta de casa é sólida (${presas.join(', ') || 'todas livres'})`);
+}
 {
   const ate = (cond, n = 400) => { for (let i = 0; i < n && !cond(); i++) { step(3); immortal(); } return cond(); };
   const guardaF = JSON.parse(JSON.stringify(F));

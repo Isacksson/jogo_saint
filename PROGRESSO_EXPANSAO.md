@@ -6,7 +6,7 @@ teste de fumaça ampliado, commit e push.
 
 - Branch: `claude/expansao-fases` (criada de `claude/fase-1-silena`, 3c2ba68)
 - Última fase concluída: **F10, balanceamento, revisão de texto e ponta a ponta** (hash: `git log --oneline --grep "^F10"`). O plano está completo.
-- Teste: `CANVAS_MODULE_DIR=~/canvas-harness node tests/smoke.mjs` → 910 ok, 0 falha, 0 erro (três rodadas seguidas); `tests/balanco.mjs` → curva dentro das faixas
+- Teste: `CANVAS_MODULE_DIR=~/canvas-harness node tests/smoke.mjs` → 912 ok, 0 falha, 0 erro; `tests/balanco.mjs` → curva dentro das faixas
 - Próxima fase: nenhuma no plano. Sugestão: jogar de verdade para medir as horas e calibrar as faixas do balanço
 - Histórico: F2 em 1546d72 (198 ok), F3 em 0e96d0e (243 ok), F4 em e8d0905 (356 ok), F5 em 47b7a1e (453 ok), F6 em e0f878d (572 ok), F7 em 9c88cdc (670 ok), F8 em bfc0c21 (776 ok), F9 em f10c84c (896 ok), F10 em 9b30766 (910 ok)
 
@@ -297,3 +297,9 @@ Tudo em `src/poco.js`.
 - Para ajustar a dificuldade, rode `tests/balanco.mjs` antes e depois: ele
   aponta o chefe ou o andar que saiu da faixa.
 - Ao criar sala com placas pesadas, lembre que `Beast` empaca sozinha sobre placa pesada.
+
+### Correção depois da F10 (1 dez)
+
+- Relato do jogo publicado: na corte de Diocleciano a porta do palácio não deixava entrar. Causa: sete portas de casa desenhadas sobre telhado ou muro (palácio e quartel de Nicomédia, casa da infância, paiol de Sebaste, casa de Raguel, porta do cárcere) ficavam sólidas. O teste de fumaça teleportava Jorge para dentro e não via o problema.
+- `GameMap.abrirPortas` transforma toda porta de casa em chão ao montar o mapa. Testes novos: Jorge entra no palácio andando, e nenhuma porta de casa de nenhum mapa é sólida.
+
